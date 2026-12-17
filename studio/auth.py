@@ -181,6 +181,11 @@ def user_ids() -> list:
         return [r[0] for r in c.execute(sa.select(db.users.c.id).where(db.users.c.disabled == sa.false()))]
 
 
+def signup_open():
+    if config.ONLINE:
+        raise AuthError("This SuluCut is private. Ask its owner to add you.")
+
+
 def _create(email: str, name: str, password_hash=None, google_sub=None):
     email = email.strip().lower()
     if not EMAIL_RE.match(email):
@@ -201,6 +206,7 @@ def _create(email: str, name: str, password_hash=None, google_sub=None):
 
 def signup(email: str, password: str, name: str = ""):
     """A new account with an email and password. Only a salted scrypt hash of the password is kept."""
+    signup_open()
     _check_password_rules(password)
     return _create(email, name, password_hash=hash_password(password))
 
@@ -339,7 +345,7 @@ def cookie_args(token: str) -> dict:
 
 # ---------------------------------------------------------------- Sign in with Google
 def google_ready() -> bool:
-    return all(config.google_client())
+    return not config.ONLINE and all(config.google_client())      # Google only knows the usual address, not today's link
 
 
 def google_url(next_path: str = "/app") -> tuple:
@@ -397,6 +403,7 @@ def google_finish(code: str, state: str):
         mark_verified(u.id)
         save_photo(u.id, pic)
         return get_user(u.id), False, st[1]
+    signup_open()
     u, first = _create(email, info.get("name") or "", google_sub=info["sub"])
     save_photo(u.id, pic)
     return u, first, st[1]

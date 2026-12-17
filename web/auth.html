@@ -161,6 +161,7 @@ if (qs.get("verified")) { const n = document.createElement("div"); n.className =
 const checkEmail = mail => { $("ckmail").textContent = mail || "your email"; $("formside").hidden = true; $("check").classList.add("on"); $("h").hidden = $("p").hidden = true; };
 fetch("/api/public").then(r => r.json()).then(p => {
   if (p.google) { $("google").hidden = false; $("or").hidden = false; }
+  if (p.signup === false) { $("swap").textContent = "This SuluCut is private. Ask its owner to add you."; $("forgot").hidden = true; }
 }).catch(() => {});
 $("f").addEventListener("submit", async e => {
   e.preventDefault(); $("err").classList.remove("on");

@@ -24,7 +24,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 
 from . import admin as admins
 from . import campaigns, discover, rising
-from . import account, load, shortcut, updates
+from . import account, load, online, shortcut, updates
 from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, jobs, live, media, posting,
                profiles, render, safe, templates, transcribe, usage)
 
@@ -78,6 +78,12 @@ def _tell_release():
 STARTED = time.time()
 
 
+def _switch():
+    """Start again with sign-in on (a link was opened) or off (it was closed). Videos and recordings carry on."""
+    live.pause_for_restart()
+    updates._restart()
+
+
 @app.get("/whats-new")
 def whats_new_page():
     """A full page load onto the new version, then its updates (a page from before the update follows this link)."""
@@ -106,6 +112,7 @@ def _startup():
     updates.note_version(used_before=any(config.USERS_DIR.glob("*/*")))
     updates.start(idle=_nothing_running, busy=_whats_running, pause=live.pause_for_restart)   # looks for a newer SuluCut every minute, in the background
     discover.warm_up()
+    online.watch(_switch, updates._inst_lock.locked)         # ONLINE-SULUCUT.bat: a link to this computer, opened and closed
 
 
 # ================================================================ the gate: who is asking, and are they allowed
@@ -194,6 +201,8 @@ class Gate:
             user = None if path in ("/login", "/signup") else user
         if user and path in ("/login", "/signup"):
             return await deny(303, "", redirect="/app")
+        if config.ONLINE and path in ("/", "/signup"):          # opened from home for a few people: nothing to advertise
+            return await deny(303, "", redirect="/app" if user else "/login")
         scope.setdefault("state", {})["user"] = user
         if user and path in ("/api/upload", "/api/upload/start") and method == "POST":
             # decided before a single byte of the file is accepted: verified, has a free slot, has disk space
@@ -326,7 +335,7 @@ _PROXY_RANGES = [ipaddress.ip_network(r) for r in _PROXY_CIDRS]
 
 
 def _trust_proxy() -> bool:
-    return (config.env("SULUCUT_TRUST_PROXY") or "").strip().lower() not in ("", "0", "false", "no")
+    return bool(config.ONLINE) or (config.env("SULUCUT_TRUST_PROXY") or "").strip().lower() not in ("", "0", "false", "no")
 
 
 def _valid_ip(text: str) -> str:
@@ -664,7 +673,8 @@ def favicon():
 @app.get("/api/public")
 def public_config():
     from . import mailer
-    return {"google": auth.google_ready(), "mail": mailer.ready(), "verify_email": config.VERIFY_EMAIL}
+    return {"google": auth.google_ready(), "mail": mailer.ready(), "verify_email": config.VERIFY_EMAIL,
+            "online": config.ONLINE, "signup": not config.ONLINE}
 
 
 def _signed_in(request: Request, user, first: bool, redirect=None):
@@ -2572,7 +2582,7 @@ def public_clip(token: str):
 def _on_this_computer(request: Request) -> bool:
     """Is the person sitting at the computer SuluCut runs on? Only then can a folder window be opened for them."""
     host = request.client.host if request.client else ""
-    return host in ("127.0.0.1", "::1", "localhost") and not config.env("SULUCUT_TRUST_PROXY")
+    return host in ("127.0.0.1", "::1", "localhost") and not config.ONLINE and not config.env("SULUCUT_TRUST_PROXY")
 
 
 @app.get("/api/storage")

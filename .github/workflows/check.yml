@@ -29,6 +29,7 @@ jobs:
           python tests/test_speech.py
           python tests/test_roman.py
           python tests/test_smart.py
+          python tests/test_online.py
           python tests/test_youtube_routes.py
           python tests/test_local.py
           python tests/test_app_icon.py

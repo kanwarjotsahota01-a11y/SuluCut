@@ -174,13 +174,16 @@ def user_dir(uid: str) -> Path:
 # ---------------------------------------------------------------- the site
 HOST = env("SULUCUT_HOST", "127.0.0.1")
 PORT = int(env("SULUCUT_PORT") or "8765")
-PUBLIC_URL = (env("SULUCUT_PUBLIC_URL") or f"http://127.0.0.1:{PORT}").rstrip("/")   # e.g. https://sulucut.com
+# The link this computer is open on right now, while ONLINE-SULUCUT.bat runs (studio/online.py sets it, never by hand).
+# It switches sign-in on, and closes sign-up: only the owner and the people they added get in.
+ONLINE = env("SULUCUT_ONLINE", "").rstrip("/")
+PUBLIC_URL = (ONLINE or env("SULUCUT_PUBLIC_URL") or f"http://127.0.0.1:{PORT}").rstrip("/")   # e.g. https://sulucut.com
 HTTPS = PUBLIC_URL.startswith("https://")
 SESSION_DAYS = int(env("SULUCUT_SESSION_DAYS", "30"))
 # Accounts are off by default: SuluCut opens straight into the dashboard, with no sign-in, which is what you want
 # on your own computer. On a server that other people can reach, set SULUCUT_ACCOUNTS=1: everyone then signs up
 # and signs in, and each person only sees their own videos.
-ACCOUNTS = env("SULUCUT_ACCOUNTS", "0") == "1"
+ACCOUNTS = env("SULUCUT_ACCOUNTS", "0") == "1" or bool(ONLINE)
 
 
 def github_repo(root: Path = ROOT) -> str:

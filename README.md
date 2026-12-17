@@ -123,6 +123,17 @@ SULUCUT_AI_KEY=your-key-here
   tokens each video took.
 - Speech to text does not use the AI service. It runs on your own machine, so audio never leaves it.
 
+### Use your SuluCut from anywhere (Windows)
+
+Double-click **`ONLINE-SULUCUT.bat`** and type **1**. The first time, choose the email and password you sign in with.
+You get a web link that opens your full SuluCut on any phone or computer, for as long as that window is open and this
+PC is on. Close the window (or press Ctrl+C) and SuluCut is private again.
+
+- It uses Cloudflare's free tunnel (downloaded once, about 50 MB). The link is new each time you go online.
+- While it is open, everyone signs in. Nobody can make an account on their own: add friends with **2** in the same
+  window, and send them the password it shows. They see only their own videos, but use this PC and your AI key.
+- Use a strong password: anyone with the link and your password gets into your SuluCut.
+
 ### When YouTube refuses a video or a live stream
 
 YouTube changes often, and needs a small helper program (Deno) on the computer. SuluCut brings it along with its other
