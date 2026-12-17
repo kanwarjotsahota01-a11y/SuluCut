@@ -588,6 +588,33 @@ def youtube_renew(request: Request):
     return updates.state()
 
 
+@app.put("/api/youtube/signin")
+async def youtube_signin(request: Request):
+    """Your YouTube sign-in, as a cookies.txt export of youtube.com: the last way tried when YouTube refuses the rest."""
+    _admin(request)
+    text = (await request.body()).decode("utf-8", "replace")
+    rows = [line.split("\t") for line in text.splitlines() if line.strip() and not line.startswith("#") or line.startswith("#HttpOnly_")]
+    yt = [r for r in rows if len(r) >= 7 and r[0].removeprefix("#HttpOnly_").lstrip(".").endswith(("youtube.com", "google.com"))]
+    if len(text) > 1_000_000 or not any(r[5] in ("SID", "__Secure-3PSID", "LOGIN_INFO", "SAPISID") for r in yt):
+        raise HTTPException(400, "That isn't a cookies.txt file of a signed-in youtube.com. Export it again while signed in to YouTube.")
+    config.YT_COOKIES.parent.mkdir(parents=True, exist_ok=True)
+    keep = "# Netscape HTTP Cookie File\n" + "".join("\t".join(r) + "\n" for r in yt)
+    config.YT_COOKIES.write_text(keep, encoding="utf-8")
+    try:
+        config.YT_COOKIES.chmod(0o600)
+    except OSError:
+        pass
+    media.forgive()
+    return {"signed_in": True}
+
+
+@app.delete("/api/youtube/signin")
+def youtube_signout(request: Request):
+    _admin(request)
+    config.YT_COOKIES.unlink(missing_ok=True)
+    return {"signed_in": False}
+
+
 @app.put("/api/update/auto")
 def update_auto(request: Request, body: dict = Body(...)):
     _admin(request)
@@ -598,7 +625,7 @@ def update_auto(request: Request, body: dict = Body(...)):
 @app.get("/api/update")
 def update_get(request: Request):
     _admin(request)
-    return {**updates.state(), "found": updates.latest(), "youtube": {"ready": media.helper_ready(), "can": updates.can_renew()}}
+    return {**updates.state(), "found": updates.latest(), "youtube": {"ready": media.helper_ready(), "can": updates.can_renew(), "signed_in": media.signed_in()}}
 
 
 @app.get("/healthz")

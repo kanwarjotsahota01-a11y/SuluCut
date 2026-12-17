@@ -100,7 +100,7 @@ def resolve(url: str, height: int = 720) -> dict:
         raise NotLive(str(e)) from e
     except Exception as e:  # noqa: BLE001
         if media.note_refusal(url, e):
-            raise NotLive(media.YT_BLOCKED) from e
+            raise NotLive(media.blocked(media._short(e))) from e
         raise NotLive(media_safe(e)) from e
     if not info or not info.get("is_live"):
         raise NotLive("This channel is not live right now.")

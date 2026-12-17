@@ -87,7 +87,7 @@ try:
     got = "answered"
 except media.YouTubeBlocked as e:
     got = str(e)
-check("every way refused (or the other address down): a clear message, not a raw error", got, media.YT_BLOCKED)
+check("every way refused (or the other address down): a clear message, not a raw error", got, lambda g: g.startswith(media.YT_BLOCKED))
 check("then YouTube links are turned away at once for a few minutes", media.youtube_paused())
 work, seen = asker(set())
 try:
@@ -151,7 +151,7 @@ try:
 except media.YouTubeBlocked as e:
     got = str(e)
 media.time.sleep = nap
-check("one video's file refused every way: said so", got, media.YT_BLOCKED)
+check("one video's file refused every way: said so", got, lambda g: g.startswith(media.YT_BLOCKED) and "403" in g)
 work, seen = asker(set())
 check("...and the next link is asked for as usual, at once", (media.youtube_paused(), media._yt(YT, work)), (False, "plain"))
 
@@ -189,6 +189,21 @@ got = live.resolve("https://www.youtube.com/@someone/live")
 yt_dlp.YoutubeDL = real
 check("a live stream refused the first way is recorded through the second", (got["title"], got["urls"], asked), ("Live now", ["https://example.com/a.m3u8"], [False, True]))
 
+# ---- what YouTube said is kept, in its own words
+check("YouTube's own words, short", [media._short(RuntimeError(t_)) for t_ in (
+    "ERROR: [youtube] L22ipLhN2bQ: Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/x",
+    "ERROR: unable to download video data: HTTP Error 403: Forbidden")],
+    ["Sign in to confirm you\u2019re not a bot", "unable to download video data: HTTP Error 403: Forbidden"])
+reset()
+try:
+    media._yt(YT, asker({"plain", "apps"})[0])
+    got = ""
+except media.YouTubeBlocked as e:
+    got = str(e)
+check("...and shown when every way is refused", got.startswith(media.YT_BLOCKED) and "YouTube said: Sign in to confirm" in got)
+reset()
+check("ways tried: YouTube's choice, other apps, the same over IPv4", [n for n, _ in media._routes()], ["direct", "apps", "ipv4", "ipv4-apps"])
+
 # ---- Try again and Fix YouTube, from the page
 os.environ["SULUCUT_AI_KEY"] = "x" * 20
 from fastapi.testclient import TestClient   # noqa: E402
@@ -221,6 +236,15 @@ while "restart" not in did and media.time.time() < end:
     media.time.sleep(0.05)
 updates.subprocess.run = real_run
 check("...it gets the newest helper, checks SuluCut still starts, and restarts", (ran[0][-2:], did), (["--upgrade", "yt-dlp[default,deno]"], ["checked", "pause", "restart"]))
+
+# ---- your YouTube sign-in, the last way
+cookies = ("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1900000000\tSID\tabc\n"
+           "#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1900000000\tLOGIN_INFO\txyz\n.example.com\tTRUE\t/\tFALSE\t0\tother\tnope\n")
+check("a file that isn't a YouTube sign-in is refused", c.put("/api/youtube/signin", content="hello", headers=H).status_code, 400)
+check("another website can't add one", c.put("/api/youtube/signin", content=cookies, headers={"Origin": "https://evil.example"}).status_code, 403)
+check("a real one is kept, only its YouTube part", (c.put("/api/youtube/signin", content=cookies, headers=H).status_code, "example.com" in config.YT_COOKIES.read_text()), (200, False))
+check("...and tried last, after every other way", media._routes()[-1], ("signed-in", {"cookiefile": str(config.YT_COOKIES)}))
+check("...and can be removed", (c.delete("/api/youtube/signin", headers=H).status_code, media.signed_in()), (200, False))
 
 print()
 print("ALL PASSED" if not fails else f"{len(fails)} FAILED: {fails}")

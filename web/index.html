@@ -2738,7 +2738,7 @@ function playerSrc(k, e) {
 const isYtRefused = j => /^YouTube (didn't hand|isn't letting)/.test(j.error || "") && j.source?.type === "url";
 const getVid = j => { const gone = /is missing on this computer/.test(j.error || ""), own = S.status.user?.is_admin;
   return `<div class="getvid"><span class="nc-ic">${ic("down")}</span><div><b>YouTube refused this video</b>
-    <span>${gone ? "The part of SuluCut that talks to YouTube is missing on this computer. Press Fix YouTube once, then Try again." : `This often works a moment later, so press Try again first.${own ? " If it keeps happening, press Fix YouTube: it gets the newest YouTube helper." : ""}`} Private, members-only and age-limited videos need to be uploaded as a file.</span></div>
+    <span>${gone ? "The part of SuluCut that talks to YouTube is missing on this computer. Press Fix YouTube once, then Try again." : `This often works a moment later, so press Try again first.${own ? " If it keeps happening, press Fix YouTube, then add your YouTube sign-in in Settings, Updates." : ""}`} Private, members-only and age-limited videos need to be uploaded as a file.${(j.error.match(/YouTube said: (.+?)\.( The part|$)/) || [])[1] ? `<br><small>YouTube said: ${esc(j.error.match(/YouTube said: (.+?)\.( The part|$)/)[1])}</small>` : ""}</span></div>
   <div class="gv-act"><button class="btn${gone ? "" : " primary"}" data-act="jobagain" data-j="${esc(j.id)}">Try again</button>
     ${own ? `<button class="btn${gone ? " primary" : ""}" data-act="ytfix">Fix YouTube</button>` : ""}
     <button class="btn ghost" data-act="regetfile" data-j="${esc(j.id)}">${ic("up")}Upload a file</button></div></div>`; };
@@ -6496,7 +6496,10 @@ async function drawSettings() {
         <label class="sw" style="margin-top:16px"><input type="checkbox" id="upd_auto" ${u.auto ? "checked" : ""} ${u.can || u.auto ? "" : "disabled"}>Update automatically</label>
         <p class="help" style="margin-top:8px">${u.can ? "When it's on, a new version is installed by itself while nothing is recording or being made, and SuluCut restarts. Off by default." : esc(u.why)}</p>
         </section><section class="set-sec"><h2>YouTube</h2><p class="help">${u.youtube?.ready === false ? "The part of SuluCut that talks to YouTube is missing on this computer, so YouTube links and live streams are refused. Press Fix YouTube." : "YouTube changes often. If YouTube links or live streams are refused, this gets the newest helper."}</p>
-        ${u.youtube?.can ? `<div class="row" style="margin:12px 0 18px"><button class="btn${u.youtube.ready === false ? " primary" : ""}" data-act="ytfix">Fix YouTube</button></div>` : ""}</section>`;
+        ${u.youtube?.can ? `<div class="row" style="margin:12px 0 18px"><button class="btn${u.youtube.ready === false ? " primary" : ""}" data-act="ytfix">Fix YouTube</button></div>` : ""}
+        <h4 style="margin:18px 0 6px">Your YouTube sign-in</h4>
+        <p class="help">${u.youtube?.signed_in ? "Added. When YouTube refuses everything else, SuluCut asks it signed in." : "Still refused? Add a cookies.txt file of youtube.com, exported while signed in. SuluCut then asks YouTube signed in, as the last way. Use a spare YouTube account, not your main channel."}</p>
+        <div class="row" style="margin:10px 0 6px">${u.youtube?.signed_in ? `<button class="btn ghost" data-act="ytsignout">${ic("trash")}Remove the sign-in</button>` : `<button class="btn" data-act="ytsignin">${ic("up")}Add cookies.txt</button>`}</div></section>`;
     }
     if (tab === "speech") {
       const r = await api("/api/speech");
@@ -7286,6 +7289,18 @@ document.addEventListener("click", async e => {
       try { const nj = await send(`/api/jobs/${encodeURIComponent(d.j)}/again`), j = jobOf(d.j); if (j) Object.assign(j, nj); render(); }
       catch (e) { b.disabled = false; throw e; }
       return;
+    }
+    if (a === "ytsignin" || a === "ytsignout") {
+      if (a === "ytsignout") { await send("/api/youtube/signin", {}, "DELETE"); toast("The YouTube sign-in is removed.", "ok"); return drawSettings(); }
+      const pick = document.createElement("input"); pick.type = "file"; pick.accept = ".txt,text/plain";
+      pick.onchange = async () => {
+        const f = pick.files[0]; if (!f) return;
+        const r = await fetch("/api/youtube/signin", {method: "PUT", body: await f.text(), headers: {"Content-Type": "text/plain"}});
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return toast(typeof d.detail === "string" ? d.detail : "That file didn't work.", "bad");
+        toast("Added. Press Try again on the video.", "ok"); drawSettings();
+      };
+      return pick.click();
     }
     if (a === "ytfix") {
       if (!await ask("Fix YouTube?", "SuluCut gets the newest YouTube helper (about 45 MB) and starts itself again. Your videos and settings stay as they are.", "Fix YouTube")) return;

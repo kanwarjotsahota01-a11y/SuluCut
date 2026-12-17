@@ -29,11 +29,18 @@ _ROUTE_REFUSED: dict = {}           # route name -> refused until
 _ROUTE_LAST = ""                    # the last route that worked: tried first next time
 
 
+# Other YouTube apps to ask as, when YouTube's own choice is refused: ones that usually need no extra proof.
+APPS = {"extractor_args": {"youtube": {"player_client": ["tv_simply", "android_vr", "web_embedded", "tv"]}}}
+IPV4 = {"source_address": "0.0.0.0"}      # an IPv6 address is refused far more often than the IPv4 one of the same home
+
+
 def _routes() -> list:
-    out = [("direct", {}), ("apps", {"extractor_args": {"youtube": {"player_client": ["web_safari", "mweb", "android_vr"]}}})]
+    out = [("direct", {}), ("apps", APPS), ("ipv4", IPV4), ("ipv4-apps", {**IPV4, **APPS})]
     for n, p in enumerate(config.YT_PROXIES):
         out.append((f"via{n}", {"proxy": p}))
-        out.append((f"via{n}-apps", {"proxy": p, "extractor_args": {"youtube": {"player_client": ["web_safari", "mweb", "android_vr"]}}}))
+        out.append((f"via{n}-apps", {"proxy": p, **APPS}))
+    if signed_in():                       # your own YouTube sign-in: last, only when nothing else is let through
+        out.append(("signed-in", {"cookiefile": str(config.YT_COOKIES)}))
     if _ROUTE_LAST:
         out.sort(key=lambda r: r[0] != _ROUTE_LAST)
     return out
@@ -46,7 +53,7 @@ def _yt(url, work):
         return work({})
     check_youtube(url)
     now = time.time()
-    tried, about_us = 0, False
+    tried, about_us, said = 0, False, ""
     for name, extra in _routes():
         if _ROUTE_REFUSED.get(name, 0) > now:
             continue
@@ -61,6 +68,8 @@ def _yt(url, work):
                 got = work(extra)
         except Exception as e:  # noqa: BLE001
             if _BOT_CHECK.search(str(e)) or _DATA_REFUSED.search(str(e)) or (extra.get("proxy") and _PROXY_DOWN.search(str(e))):
+                said = said or _short(e)
+                print(f"  YouTube refused ({name}): {_short(e)}", flush=True)
                 if not _DATA_REFUSED.search(str(e)) or _BOT_CHECK.search(str(e)):
                     _ROUTE_REFUSED[name] = time.time() + YT_PAUSE
                     about_us = True
@@ -71,7 +80,26 @@ def _yt(url, work):
     # every way is refused right now: turn YouTube links away for a little while instead of each one waiting to fail
     if about_us or not tried:
         _yt_refused_until = time.time() + (YT_PAUSE if tried else 60)
-    raise YouTubeBlocked(blocked())
+    raise YouTubeBlocked(blocked(said or LAST_SAID[0]))
+
+
+LAST_SAID = [""]
+
+
+def _short(e) -> str:
+    """YouTube's own words, short: "Sign in to confirm you're not a bot", "HTTP Error 403: Forbidden"."""
+    t = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
+    t = re.sub(r"^.*?ERROR:\s*(\[[^\]]+\]\s*([\w-]+:\s*)?)?", "", t.strip().splitlines()[0] if t.strip() else "")
+    t = re.split(r"\s+(?:See|Use)\s+(?:https?://|--)", t)[0].strip(" .")
+    LAST_SAID[0] = t[:140]
+    return LAST_SAID[0]
+
+
+def signed_in() -> bool:
+    try:
+        return config.YT_COOKIES.is_file() and config.YT_COOKIES.stat().st_size > 50
+    except OSError:
+        return False
 
 
 def forgive():
@@ -99,9 +127,10 @@ def helper_ready() -> bool:
     return _helper["ok"]
 
 
-def blocked() -> str:
-    """What is said when YouTube refuses, with the reason when it is one that can be fixed here."""
-    return YT_BLOCKED if helper_ready() else YT_BLOCKED + " The part of SuluCut that talks to YouTube is missing on this computer: press Fix YouTube."
+def blocked(said: str = "") -> str:
+    """What is said when YouTube refuses, with YouTube's own words, and the reason when it is one that can be fixed here."""
+    out = YT_BLOCKED + (f" YouTube said: {said}." if said else "")
+    return out if helper_ready() else out + " The part of SuluCut that talks to YouTube is missing on this computer: press Fix YouTube."
 
 
 _PROXY_DOWN = re.compile(r"Unable to connect to proxy|ProxyError|Tunnel connection failed|Connection refused", re.I)

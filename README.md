@@ -116,7 +116,10 @@ parts, nothing to install by hand. If a link or a live stream is still refused:
 1. Press **Try again** on the video.
 2. If it keeps happening, press **Fix YouTube** (on the video, or in **Settings → Updates**). SuluCut gets the newest
    helper and starts itself again.
-3. Private, members-only and age-limited videos can't be fetched. Upload the video file instead.
+3. Still refused? The video shows what YouTube said. In **Settings → Updates**, add **your YouTube sign-in**: a
+   cookies.txt file of youtube.com, exported with a browser extension while signed in. Use a spare YouTube account, not
+   your main channel. SuluCut only uses it when every other way is refused.
+4. Private, members-only and age-limited videos can't be fetched. Upload the video file instead.
 
 ### Auto full screen
 

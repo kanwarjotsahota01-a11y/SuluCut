@@ -128,6 +128,9 @@ YT_TRANSCRIPT = env("SULUCUT_YT_TRANSCRIPT", "1") != "0"
 # Optional: other addresses YouTube can be reached through when it refuses this machine (proxies you run yourself,
 # comma separated, like http://10.0.0.4:8888). Tried in order after this machine's own ways. Empty: none.
 YT_PROXIES = [p.strip() for p in env("SULUCUT_YT_PROXIES", "").split(",") if p.strip()]
+# Optional, the last way when YouTube refuses everything else: a cookies.txt export of a signed-in youtube.com, added in
+# Settings, Updates (or put here by hand). Use a spare YouTube account: it is the account YouTube sees downloading.
+YT_COOKIES = Path(env("SULUCUT_YT_COOKIES") or DATA_DIR / "youtube-cookies.txt")
 # the compact model for processors; a machine with a graphics card sets SULUCUT_ASR_MODEL to the full-precision one
 ASR_MODEL_NAME = env("SULUCUT_ASR_MODEL", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8")
 ASR_MODEL_DIR = MODELS_DIR / ASR_MODEL_NAME
