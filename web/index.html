@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SuluCut</title>
-<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@300&family=Archivo+Black&family=Anton&family=Poppins:wght@800&display=swap" rel="stylesheet">
@@ -2393,7 +2393,7 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 <body>
 <div class="app" id="app">
   <aside class="side" aria-label="Sidebar">
-    <div class="side-head"><img class="logo" src="/brand/logo-light.svg" alt="SuluCut"><img class="mark" src="/brand/favicon.svg" alt="SuluCut">
+    <div class="side-head"><img class="logo" src="/brand/logo-light.svg?v=2" alt="SuluCut"><img class="mark" src="/brand/favicon.svg?v=2" alt="SuluCut">
       <button class="icon-btn collapse" data-act="collapse" id="collapseBtn" aria-label="Collapse sidebar"></button></div>
     <nav class="nav" id="nav" aria-label="Main"></nav>
     <div class="side-foot" id="foot"></div>
@@ -3353,7 +3353,7 @@ function dzPlay(k) {
 
 function myStreamers() {
   const cs = [...S.creators].sort((a, b) => (!!b.live_job - !!a.live_job) || (liveOn(b).length - liveOn(a).length) || a.name.localeCompare(b.name));
-  if (!cs.length) return `<div class="empty"><img src="/brand/favicon.svg" alt=""><b>No streamers yet</b>Find one and SuluCut clips them every time they go live.
+  if (!cs.length) return `<div class="empty"><img src="/brand/favicon.svg?v=2" alt=""><b>No streamers yet</b>Find one and SuluCut clips them every time they go live.
     <button class="btn primary" style="margin-top:12px" data-act="go" data-v="discover" data-t="find">${ic("search")}Find streamers</button></div>`;
   const n = cs.length;
   return `<div class="mc-top"><b>${n} streamer${n === 1 ? "" : "s"}</b><button class="btn sm" data-act="newcreator">${ic("plus")}Add by link</button></div>
@@ -3559,7 +3559,7 @@ function campPage(e, u) {
 }
 function cpgVideos(e) {      // every video and recording made for this campaign, newest first, with its clips
   const js = S.jobs.filter(j => j.campaign === e.key);
-  if (!js.length) return `<div class="empty"><img src="/brand/favicon.svg" alt=""><b>No videos yet</b>Pick this campaign for a streamer, or when you add a video. Its videos show here.</div>`;
+  if (!js.length) return `<div class="empty"><img src="/brand/favicon.svg?v=2" alt=""><b>No videos yet</b>Pick this campaign for a streamer, or when you add a video. Its videos show here.</div>`;
   return js.map(j => {
     const cr = S.creators.find(x => x.id === j.creator), clips = j.clips.filter(c => c.status !== "dropped");
     return `<section class="cpg-job"><div class="cpg-jh"><b>${esc(j.title || j.source?.name || "Video")}</b><span>${cr ? esc(cr.name) + " · " : ""}${clips.length} clip${clips.length === 1 ? "" : "s"}${j.status === "live" ? " · recording" : ["queued", "running"].includes(j.status) ? " · working" : ""}</span></div>
@@ -3594,7 +3594,7 @@ function drawCampView() {
             <td data-l="Videos" class="num">${u.videos}</td><td data-l="Clips" class="num">${u.clips}</td><td data-l="Posted" class="num">${u.posted}</td>
             <td data-l="Status">${e.ready === false ? `<span class="cmp-need">Needs setup</span>` : `<span class="mc-ok">${ic("check")}Ready</span>`}</td>
             <td class="mc-go">${ic("arrowr")}</td></tr>`; }).join("")}</table></div></div>`
-        : `<div class="empty"><img src="/brand/favicon.svg" alt=""><b>No campaigns yet</b>Find one that pays per view, add it, and set it up once.
+        : `<div class="empty"><img src="/brand/favicon.svg?v=2" alt=""><b>No campaigns yet</b>Find one that pays per view, add it, and set it up once.
             <button class="btn primary" style="margin-top:12px" data-act="go" data-v="campaigns" data-t="find">${ic("search")}Find campaigns</button></div>`}`;
     return;
   }
@@ -4806,7 +4806,7 @@ function drawJobs() {
     list = list.filter(j => j.status !== "live"); }
   if (!list.length) {
     root.querySelectorAll("section").forEach(e => e.remove());
-    if (!$(".empty", root)) root.innerHTML = `<div class="empty"><img src="/brand/favicon.svg" alt=""><b>${cid ? "No clips for this streamer yet" : "No videos yet"}</b>${cid ? "Start recording their stream, or paste a link to one of their videos above." : "Paste a link above and the studio will find the best moments and turn them into clips."}</div>`;
+    if (!$(".empty", root)) root.innerHTML = `<div class="empty"><img src="/brand/favicon.svg?v=2" alt=""><b>${cid ? "No clips for this streamer yet" : "No videos yet"}</b>${cid ? "Start recording their stream, or paste a link to one of their videos above." : "Paste a link above and the studio will find the best moments and turn them into clips."}</div>`;
     return;
   }
   $(".empty", root)?.remove();
@@ -5233,7 +5233,7 @@ async function saveCreator(quiet) {
 function drawLog() {
   const c = creator();
   put($("#clog"), c && c.log.length ? `<div class="card"><div class="log">${c.log.map(l => `<div><time>${when(l.t)}</time><span>${esc(l.msg)}</span></div>`).join("")}</div></div>`
-    : `<div class="empty"><img src="/brand/favicon.svg" alt=""><b>Nothing has happened yet</b>Recordings, clips and posts for this streamer will be listed here.</div>`);
+    : `<div class="empty"><img src="/brand/favicon.svg?v=2" alt=""><b>Nothing has happened yet</b>Recordings, clips and posts for this streamer will be listed here.</div>`);
 }
 
 /* ============================================================ overview */
@@ -5289,7 +5289,7 @@ function drawOverview() {
     <div class="card"><div class="card-head"><div><h2>Streamers</h2></div></div>
       ${o.creators.length ? `<div class="scroll"><table><tr><th>Streamer</th><th>Status</th><th>Auto-post</th><th class="num">Clips today</th><th class="num">Posted today</th><th class="num">Waiting</th><th class="num">Failed</th><th class="num">Views</th><th class="num">Est. $</th></tr>
       ${o.creators.map(r => `<tr><td><a class="lnk" href="#" data-act="go" data-v="c:${esc(r.id)}">${esc(r.name)}</a></td><td>${state(r)}</td><td>${r.autopost ? `<span class="pill ok">On</span>` : `<span class="pill">Off</span>`}</td><td class="num">${r.clips_today} <span class="sub">/ ${r.clips_total}</span></td><td class="num">${r.posted_today} <span class="sub">/ ${r.posted_total}</span></td><td class="num">${r.queued}</td><td class="num">${r.failed}</td><td class="num">${r.views.toLocaleString()}</td><td class="num">${r.earnings.toFixed(2)}</td></tr>`).join("")}</table></div>`
-      : `<div class="empty"><img src="/brand/favicon.svg" alt=""><b>No streamers yet</b>Add one to give each streamer their own workspace.</div>`}</div>
+      : `<div class="empty"><img src="/brand/favicon.svg?v=2" alt=""><b>No streamers yet</b>Add one to give each streamer their own workspace.</div>`}</div>
     <div class="card"${postSoon() ? " hidden" : ""}><div class="card-head"><div><h2>Post queue</h2><p class="sub">${o.paused ? "Paused. Recording and clipping carry on; nothing is posted." : "Queued clips go out at their scheduled time."}</p></div>
         <button class="btn ${o.paused ? "primary" : ""}" data-act="pause">${ic(o.paused ? "play" : "pause")}${o.paused ? "Resume posting" : "Pause all posting"}</button></div>
       ${o.posts.length ? `<div class="scroll"><table class="stack"><tr><th>When</th><th>Clip</th><th>Streamer</th><th>Account</th><th class="num">Views</th><th></th></tr>
@@ -5386,7 +5386,7 @@ function drawSchedule() {
         <button class="btn sm ${d.paused ? "primary" : ""}" data-act="schpause">${ic(d.paused ? "play" : "pause")}${d.paused ? "Resume" : "Pause"}</button></div></div>`;
   const note = d.paused ? `<div class="sch-note">${ic("pause")}<span>Posting is paused. Nothing goes out until you resume, except posts you send with Post now.</span></div>` : "";
   if (!accs.length && !(d.posts || []).length) {
-    return put(box, `<div class="sch-wrap">${tools}<div class="empty"><img src="/brand/favicon.svg" alt=""><b>Connect an account to start scheduling</b>Connect YouTube, Instagram, TikTok, X, LinkedIn or Threads, then plan your clips here.
+    return put(box, `<div class="sch-wrap">${tools}<div class="empty"><img src="/brand/favicon.svg?v=2" alt=""><b>Connect an account to start scheduling</b>Connect YouTube, Instagram, TikTok, X, LinkedIn or Threads, then plan your clips here.
       <button class="btn primary" style="margin-top:12px" data-act="go" data-v="settings" data-t="apps">${ic("plug")}Connect accounts</button></div></div>`);
   }
   const today = schKey(Date.now()), by = {}, plats = [...new Set(accs.map(a => a.platform))], cnt = {};
@@ -5438,7 +5438,7 @@ function schAddOpen(t, hh) {
   S.schAdd = {t: +t, j: "", c: "", h: hh != null ? +hh : today ? soon.getHours() : 18, m: hh != null ? 0 : today ? soon.getMinutes() : 0, f: {q: "", cr: "", job: "", camp: "", sort: "new"}};
   const head = `<div class="sch-ah"><h2>Add a video</h2><span>${esc(day.toLocaleDateString([], {weekday: "long", day: "numeric", month: "long"}))}</span></div>`;
   if (!clips.length) {
-    d.innerHTML = `<form method="dialog" class="dlg sch-add one">${head}<div class="empty sch-noclip"><img src="/brand/favicon.svg" alt=""><b>No videos to schedule yet</b>Make clips from a video or a live stream first. Finished clips show up here to pick from.
+    d.innerHTML = `<form method="dialog" class="dlg sch-add one">${head}<div class="empty sch-noclip"><img src="/brand/favicon.svg?v=2" alt=""><b>No videos to schedule yet</b>Make clips from a video or a live stream first. Finished clips show up here to pick from.
       <button type="button" class="btn primary" style="margin-top:12px" data-act="schnoclip">${ic("plus")}Make clips</button></div>
       <div class="dlg-foot"><button class="btn" value="no">Close</button></div></form>`;
     return d.open || d.showModal();
@@ -6476,7 +6476,7 @@ async function drawSettings() {
   try {
     if (tab === "app") {
       body.innerHTML = `<section class="set-sec"><h2>SuluCut as an app</h2><p class="help">Put a SuluCut icon on your desktop and in the Start menu. Clicking it starts SuluCut and opens it in its own window, so you never have to run a command again.</p>
-        <div class="row" style="margin:14px 0"><img src="/brand/sulucut.ico" alt="" width="40" height="40"><button class="btn primary" data-act="mkicon">${ic("down")}Create the SuluCut icon</button></div>
+        <div class="row" style="margin:14px 0"><img src="/brand/sulucut.ico?v=2" alt="" width="40" height="40"><button class="btn primary" data-act="mkicon">${ic("down")}Create the SuluCut icon</button></div>
         <p class="help">To keep it on the Windows taskbar: open the Start menu, type SuluCut, right-click it and choose <b>Pin to taskbar</b>. If you move the SuluCut folder, create the icon again.</p>
         <h2 style="margin-top:28px">Close SuluCut</h2><p class="help">Opened from the icon, SuluCut runs quietly in the background. Close it here.</p>
         <div class="row" style="margin-top:12px"><button class="btn" data-act="quitapp">Close SuluCut</button></div></section>`;
