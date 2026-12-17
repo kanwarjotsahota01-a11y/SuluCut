@@ -91,6 +91,7 @@ Section "SuluCut" SecMain
     CreateShortCut "$SMPROGRAMS\SuluCut\SuluCut.lnk" "$INSTDIR\START-SULUCUT.bat" "" "$INSTDIR\web\brand\sulucut.ico" 0
   ${EndIf}
   CreateShortCut "$SMPROGRAMS\SuluCut\SuluCut on my Wi-Fi (phones and tablets).lnk" "$INSTDIR\START-SULUCUT-WIFI.bat" "" "$INSTDIR\web\brand\sulucut.ico" 0
+  CreateShortCut "$SMPROGRAMS\SuluCut\SuluCut online (from anywhere).lnk" "$INSTDIR\ONLINE-SULUCUT.bat" "" "$INSTDIR\web\brand\sulucut.ico" 0
   CreateShortCut "$SMPROGRAMS\SuluCut\Uninstall SuluCut.lnk" "$INSTDIR\Uninstall SuluCut.exe"
 SectionEnd
 
