@@ -38,6 +38,8 @@ CSS = """
 .code button{flex:none;width:72px;border:0;border-left:1px solid var(--line);background:var(--muted);color:var(--text);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;transition:background-color .15s ease}
 .code button:hover{background:var(--solid)}
 .shot{display:block;width:100%;height:auto;border-radius:var(--r-lg);border:1px solid var(--line);margin-top:32px}
+header.nav nav a,header.nav .signin{white-space:nowrap}
+@media (max-width:1120px){header.nav .wrap{gap:12px}header.nav nav{gap:0;font-size:14px}header.nav nav a{padding:8px 9px}}
 @media (max-width:960px){.get{grid-template-columns:1fr}}
 @media (max-width:560px){.cta2 .btn{width:100%}}
 </style>"""
