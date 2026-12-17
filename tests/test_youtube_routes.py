@@ -2,7 +2,7 @@
 addresses. Only when every way is refused is a link turned away, and then only for a few minutes."""
 import os, sys, tempfile
 os.environ["SULUCUT_DATA"] = tempfile.mkdtemp(prefix="pc-ytroutes-")
-os.environ.update(DATABASE_URL="")
+os.environ.update(DATABASE_URL="", SULUCUT_ACCOUNTS="0", SULUCUT_PUBLIC_URL="http://127.0.0.1:8765", SULUCUT_AI_KEY="", SULUCUT_AI_KEY_FILE="")
 sys.path.insert(0, ".")
 from studio import config, media   # noqa: E402
 fails = []

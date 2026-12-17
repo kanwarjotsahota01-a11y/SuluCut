@@ -154,7 +154,7 @@ def _word(w: str) -> str:
                 units.append(["n", None, True, False])
         elif ch in _OTHER:
             units.append([_OTHER[ch], None, False, False])
-        elif ch == _NUKTA_SIGN or ch == _VIRAMA:
+        elif ch == _NUKTA_SIGN or ch == _VIRAMA or ch in _SIGNS:      # a vowel sign with no letter under it: misheard
             pass
         else:
             units.append([ch, None, False, False])

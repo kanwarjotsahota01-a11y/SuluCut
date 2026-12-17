@@ -64,6 +64,7 @@ def main() -> int:
                 ("connecting YouTube, Instagram and TikTok", ["tests/test_connect.py"]),
                 ("the new-version notice", ["tests/test_updates.py"]),
                 ("updating without waiting for videos", ["tests/test_update_now.py"]),
+                ("Auto full screen: each shot gets the layout that fills the screen", ["tests/test_smart.py"]),
                 ("no limits by default", ["tests/test_limits.py"]),
                 ("captions never overlap, stuck clips, sentence endings", ["tests/test_stuck.py"]),
                 ("ad breaks and frozen screens", ["tests/test_static.py"]),

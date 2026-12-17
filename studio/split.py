@@ -304,11 +304,26 @@ def graph(p, prefilter="") -> str:
             out.append(f"[t{i}]{crop(top)},scale={W}:{HALF},setsar=1[ta{i}]")
             out.append(f"[u{i}]{crop(low)},scale={W}:{HALF},setsar=1[ua{i}]")
             out.append(f"[ta{i}][ua{i}]vstack,drawbox=x=0:y={HALF - 3}:w={W}:h=6:color=black:t=fill[p{i}]")
+        elif s["mode"] == "stack":           # Auto full screen (smart.py): two pictures, the lower one `low` pixels tall
+            top, low = s["boxes"]
+            th = H - s["low"]
+            fw, fh = (W, _even(W * top["h"] / top["w"])) if top["w"] / top["h"] >= W / th else (_even(th * top["w"] / top["h"]), th)
+            out.append(f"{cut},split=2[t{i}][u{i}]")
+            out.append(f"[t{i}]{crop(top)},split=2[ta{i}][tb{i}]")
+            out.append(f"[ta{i}]scale={_even(W / 4)}:{_even(th / 4)}:force_original_aspect_ratio=increase,crop={_even(W / 4)}:{_even(th / 4)},"
+                       f"boxblur=6:2,scale={W}:{th},eq=brightness=-0.10:saturation=1.1[tc{i}]")
+            out.append(f"[tb{i}]scale={W if abs(fw - W) < 12 else fw}:{th if abs(fh - th) < 12 else fh}[td{i}]")
+            out.append(f"[tc{i}][td{i}]overlay=(W-w)/2:(H-h)/2,setsar=1[te{i}]")
+            out.append(f"[u{i}]{crop(low)},scale={W}:{s['low']},setsar=1[ua{i}]")
+            out.append(f"[te{i}][ua{i}]vstack[p{i}]")
         else:
-            fg = min(H, _even(round(W * p["h"] / p["w"])))
+            own = s["boxes"][0] if s["boxes"] else None          # only this part of the picture (its black edges cut off)
+            cut += "," + crop(own) if own else ""
+            fg = min(H, _even(round(W * (own or p)["h"] / (own or p)["w"])))
             out.append(f"{cut},split=2[a{i}][b{i}]")
+            tone = "gamma=1.4:brightness=-0.03:saturation=1.1" if own else "brightness=-0.14:saturation=1.15"   # dark hair must not turn the ends black
             out.append(f"[a{i}]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,"
-                       f"scale={W}:{H},eq=brightness=-0.14:saturation=1.15[bg{i}]")
+                       f"scale={W}:{H},eq={tone}[bg{i}]")
             out.append(f"[b{i}]scale={W}:{fg}[fg{i}]")
             out.append(f"[bg{i}][fg{i}]overlay=0:(H-h)/2,setsar=1[p{i}]")
     if n > 1:
@@ -323,4 +338,4 @@ CAP_Y = {"split": HALF, "full": 1450, "fit": 1444}
 
 def cap_places(p) -> list:
     """[(from second, to second, caption height)] for the captions, which move with the layout."""
-    return [(s["a"] / p["fps"], s["b"] / p["fps"], CAP_Y[s["mode"]]) for s in p["segments"]]
+    return [(s["a"] / p["fps"], s["b"] / p["fps"], H - s["low"] - 84 if s["mode"] == "stack" else CAP_Y[s["mode"]]) for s in p["segments"]]

@@ -108,6 +108,21 @@ SULUCUT_AI_KEY=your-key-here
   tokens each video took.
 - Speech to text does not use the AI service. It runs on your own machine, so audio never leaves it.
 
+### When YouTube refuses a video or a live stream
+
+YouTube changes often, and needs a small helper program (Deno) on the computer. SuluCut brings it along with its other
+parts, nothing to install by hand. If a link or a live stream is still refused:
+
+1. Press **Try again** on the video.
+2. If it keeps happening, press **Fix YouTube** (on the video, or in **Settings → Updates**). SuluCut gets the newest
+   helper and starts itself again.
+3. Private, members-only and age-limited videos can't be fetched. Upload the video file instead.
+
+### Auto full screen
+
+New clips follow the picture: a camera beside a reaction video becomes one above the other, one person fills the screen,
+black edges are cut off. To have one fixed layout, pick a style with another **Layout** in **Styles**.
+
 ### Videos in other languages
 
 **Spoken language** (under Options when adding a video, and on a streamer's Setup page) is on **Auto**: SuluCut

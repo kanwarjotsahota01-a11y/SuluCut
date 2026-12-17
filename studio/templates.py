@@ -25,7 +25,7 @@ HOOK_IN = ("none", "fade", "pop", "zoom", "down", "up", "bounce", "words")
 HOOK_OUT = ("none", "fade", "pop", "zoom", "up", "down")
 HOOK_SPEEDS = ("quick", "normal", "slow")
 ALIGNS = ("center", "left", "right")
-LAYOUTS = ("blur", "zoom", "crop", "left", "right", "fit", "split", "gameplay", "podcast")
+LAYOUTS = ("blur", "zoom", "crop", "left", "right", "fit", "split", "gameplay", "podcast", "smart")
 MAX_OWN = 30
 
 _CAP = {"show": True, "anim": "pop", "font": "Poppins ExtraBold", "color": "FFFFFF", "hi": "FFF000", "key": "FFFFFF", "outline": 7,
@@ -34,8 +34,8 @@ _CAP = {"show": True, "anim": "pop", "font": "Poppins ExtraBold", "color": "FFFF
 _HOOK = {"show": True, "y": None, "font": "Poppins ExtraBold", "color": "0E1014", "bg": True, "bgc": "FFFFFF"}
 
 
-def _look(cap=None, layout="blur", hook=None, cam=None, fill=None):
-    return {"cap": {**_CAP, **(cap or {})}, "hook": {**_HOOK, **(hook or {})}, "layout": layout, "cam": cam, "fill": fill,
+def _look(cap=None, layout="smart", hook=None, cam=None, fill=None):
+    return {"cap": {**_CAP, **(cap or {})}, "hook": {**_HOOK, **(hook or {})}, "layout": "blur" if fill and layout == "smart" else layout, "cam": cam, "fill": fill,
             "cam_src": None, "game_src": None}
 
 
@@ -44,7 +44,7 @@ LEGACY = {"bounce": {},
           "hype": {"font": "Anton", "size": 152, "hi": "FF3C3C", "key": "FFD700", "per": 2, "pop": 114},
           "clean": {"size": 100, "hi": "FFD76B", "outline": 5, "upper": False, "per": 4, "pop": 106}}
 LEGACY_NAMES = {"bounce": "Bounce", "hype": "Hype", "clean": "Clean"}
-LAYOUT_NAMES = {"blur": "Full + blur", "zoom": "Zoomed in", "crop": "Fill the screen", "left": "Fill, keep the left side",
+LAYOUT_NAMES = {"smart": "Auto full screen (follows the video)", "blur": "Full + blur", "zoom": "Zoomed in", "crop": "Fill the screen", "left": "Fill, keep the left side",
                 "right": "Fill, keep the right side", "fit": "Full frame on black", "split": "Split screen (two people)",
                 "gameplay": "Gameplay + facecam in the corner", "podcast": "Podcast split (follows the camera)"}
 

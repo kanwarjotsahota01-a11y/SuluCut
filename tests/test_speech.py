@@ -262,6 +262,7 @@ check("\"clip that\" said in Hindi or Punjabi letters still counts", [live._bone
 
 # ---- Punjabi in Roman letters, like Hindi
 check("Punjabi is spelled the way people type it", roman.to_roman("ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਦੋਸਤੋ, ਅੱਜ ਅਸੀਂ ਗੇਮ ਖੇਡਣ ਵਾਲੇ ਹਾਂ"), "sat sri akal dosto, ajj asi gem khedan vale haan")
+check("a vowel sign left over without its letter is never drawn", roman.to_roman("एकसपेकटेीशन ाहै"), lambda t_: roman.drawable(t_) and not roman.needs_roman(t_))
 check("its captions stay Punjabi instead of turning into English", brain.needs_translation("pa"), False)
 
 # ---- the AI is told about English words in Arabic letters, only when the transcript is in Arabic letters

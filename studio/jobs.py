@@ -716,6 +716,22 @@ def _listen(job, clip, src: Path, off: float, words: list):
                 **({} if caps else {"raw": True})})     # not proofread: done if the captions are turned on later
 
 
+def _heard_again(job, clip, src, off) -> list:
+    """A live clip in Punjabi, Hindi, Urdu and the like when the AI couldn't listen to it: its own sound is written down
+    once more here, in one go. The live transcript is made in pieces of a few seconds, and that model hears long
+    stretches far better. [] when there is nothing to gain."""
+    lang = _speech(job)
+    if job.get("kind") != "live" or fetch_model.group(lang) != fetch_model.WORLD or not (fetch_model.ready(lang) or transcribe.REMOTE):
+        return []
+    a, b = max(off, clip["start"] - 1), clip["end"] + 1
+    try:
+        _, pcm = _clip_sound(src, a - off, b - off)
+        got = transcribe.transcribe(pcm, lang=lang)
+        return [dict(w, s=round(w["s"] + a, 2), e=round(w["e"] + a, 2)) for w in got] if len(got) >= 3 else []
+    except Exception:  # noqa: BLE001 - the live transcript's words then
+        return []
+
+
 def can_listen() -> bool:
     """May a decided clip be heard by the AI (studio/brain.listen)? That sends the clip's sound, which only Gemini
     takes, so with any other provider the clip is made with the local speech-to-text words, as they are."""
@@ -923,6 +939,7 @@ def render_one(job, clip, words):
             raw = clip["fixed_words"]          # already tidied for this exact span: no second AI call
         else:                                  # the AI couldn't listen, or the clip was moved past what it heard
             raw = [w for w in words if clip["start"] - 1 <= w["s"] <= clip["end"] + 1]
+            raw = _heard_again(job, clip, src, off) or raw
             try:
                 usage.set_context(job.get("creator"), job.get("title") or "")
                 raw = brain.english_captions(raw, job.get("lang") or "", job.get("title") or "",
@@ -976,7 +993,7 @@ def render_one(job, clip, words):
         if who or job.get("campaign"):   # its campaign's hashtags first, the campaign's logo and small text on the video
             clip["hashtags"] = creators.with_tags(who, clip.get("hashtags"), job.get("campaign"))
         extras = creators.clip_extras(who, job.get("campaign")) if (who or job.get("campaign")) else None
-        if isinstance(clip.get("look"), dict) and clip["look"].get("cam"):       # a style with the streamer's cam
+        if isinstance(clip.get("look"), dict) and (clip["look"].get("cam") or (clip["look"].get("layout") == "smart" and who)):   # a style with the streamer's cam
             box = clip["look"].get("cam_src") or _cam_box(job, who, src)          # drawn on the style, else found
             if box:
                 extras = {**(extras or {}), "cam": box}

@@ -8,7 +8,7 @@ import threading
 import traceback
 from pathlib import Path
 
-from . import config, roman, split, templates
+from . import config, roman, smart, split, templates
 from .media import NO_WINDOW, run
 
 W, H = config.OUT_W, config.OUT_H
@@ -171,7 +171,8 @@ LAYOUTS = {"blur": "Full frame + blurred fill", "zoom": "Zoomed in + blurred fil
            "left": "Fill the screen, keep the left side", "right": "Fill the screen, keep the right side",
            "fit": "Full frame on black", "split": "Split screen: left half on top, right half below (two people)",
            "gameplay": "Gameplay fills the screen, facecam in the corner",
-           "podcast": "Podcast split screen: two people one above the other, one full screen, switching with the camera"}
+           "podcast": "Podcast split screen: two people one above the other, one full screen, switching with the camera",
+           "smart": "Auto full screen: each shot gets the layout that fills the screen"}
 _FILLS = ("crop", "left", "right", "gameplay")      # layouts where the picture covers the whole frame
 
 
@@ -712,6 +713,8 @@ def needed_height(look, cam_src=None, aspect=16 / 9) -> int:
 
     def want(rw, rh, dw, dh):        # the source height at which this part (shares rw x rh) fills dw x dh sharply
         return max(dw / (rw * aspect), dh / rh) / SLACK
+    if look["layout"] == "smart" and not cam:     # 1080p: sharp enough close up, and quick to fetch and record
+        return 1080
     if cam and cam["stack"]:
         dw, dh = W, H - cam["bh"]
     elif look["layout"] in _FILLS or look["layout"] == "podcast":    # a podcast split enlarges narrow parts
@@ -818,16 +821,25 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         crop = f"crop={gw}:{gh}:{gx}:{gy},"
     seen_w, seen_h = (gw, gh) if gs else (src_w, src_h)
     want, podcast = look["layout"], None
-    if want == "podcast":                 # who is on screen, shot by shot (studio/split.py)
+    if want == "smart":                   # what fills the screen, shot by shot (studio/smart.py)
+        want = "blur"
+        if not look.get("cam"):
+            try:
+                at = extras.get("cam") if not gs else None
+                podcast = smart.plan(src, start, end, seen_w, seen_h, crop, cam=at)
+            except Exception:  # noqa: BLE001 - the clip is still made, whole over a blurred fill
+                traceback.print_exc()
+    elif want == "podcast":               # who is on screen, shot by shot (studio/split.py)
         try:
             podcast = split.plan(src, start, end, seen_w, seen_h, crop)
         except Exception:  # noqa: BLE001 - the clip is still made, whole over a blurred fill
             traceback.print_exc()
         if not podcast:
             want = "blur"
+    auto = look["layout"] == "smart"
     layout, fg_h, hook_y, cap_y = geometry(seen_w, seen_h, want)
     if podcast:
-        layout, hook_y, cap_y = "podcast", 200, H // 2
+        layout, hook_y, cap_y = ("smart", 230, 1444) if auto else ("podcast", 200, H // 2)
     cam = None if podcast else cam_plan(look.get("cam"), look.get("cam_src") or extras.get("cam"), src_w, src_h)   # drawn on the style, else found
     # The gameplay layout: the webcam (found in pixels of the source, clip["facecam"]) in the top corner of the game,
     # and the heading just below it. With a style's own cam box, that box is used instead.
@@ -858,7 +870,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         meta = {"title": clip.get("title") or "", "description": clip.get("description") or "", "comment": clip.get("description") or ""}
         got = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, look, cam, crop, face, info, extras, meta,
                          picture=split.graph(podcast, crop) if podcast else "")
-        return dict(got, layout=layout)
+        return dict(got, layout="smart" if auto else layout)      # (the same name every time, so a re-trim knows nothing changed)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

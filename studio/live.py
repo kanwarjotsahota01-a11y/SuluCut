@@ -482,7 +482,7 @@ class Session:
             try:
                 # 720p, or 1080p for a streamer whose style zooms in (its cam, Fill the screen): sharp where it's enlarged
                 look = self.settings.get("look")
-                want = 1080 if look and render.needed_height(look, self.settings.get("cam")) > 1080 else 720
+                want = 1080 if look and look.get("layout") == "smart" or look and render.needed_height(look, self.settings.get("cam")) > 1080 else 720
                 try:
                     info = resolve(url, want)
                 except NotLive:
@@ -737,17 +737,20 @@ class Session:
 
     # ---------------------------------------------------------------- analysis
     def _transcribe_step(self):
+        from . import fetch_model
+        # the model for Punjabi, Hindi and many others writes far fewer mistakes in longer stretches
+        slow = fetch_model.group(self.job.get("lang") or "en") == fetch_model.WORLD if fetch_model.known(self.job.get("lang") or "en") else False
         with self.lock:
             n = len(self.pending) // 2
             hurry = self.ended or bool(self.manual)
-            if n < (SR if hurry else SR * 5):   # about every 4 s, so "what was just said" keeps up with the stream
+            if n < (SR if hurry else SR * (12 if slow else 5)):   # about every 4 s, so "what was just said" keeps up with the stream
                 return False
             audio = np.frombuffer(bytes(self.pending[: n * 2]), dtype=np.int16)
             base = self.pending_base
         cut = n
         if not hurry or n > SR * 24:
             # cut at the quietest moment between 2.5 and 4.5 s, so no word is split; the rest waits for the next pass
-            _, cut = next(transcribe._chunks(audio, 2.5, 4.5))
+            _, cut = next(transcribe._chunks(audio, *((7.0, 11.0) if slow else (2.5, 4.5))))
         if self.job.get("lang_auto"):
             try:
                 self._which_language(audio[:cut])
