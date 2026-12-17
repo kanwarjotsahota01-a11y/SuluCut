@@ -88,6 +88,8 @@ main{background:var(--bg);margin:8px 8px 8px 0;border-radius:var(--r-lg);height:
 .vb span:not(.spin){flex:1;min-width:0}
 .vb.ok{background:var(--good-soft);color:#89DBAE}.vb.ok b,.vb.ok svg{color:#89DBAE}
 .updcard{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:rgba(7,9,15,.55)}
+.updwait{position:fixed;right:20px;bottom:20px;z-index:2000;width:min(360px,calc(100vw - 40px));padding:18px;border-radius:16px;background:var(--card);border:1px solid var(--line-2)}
+.updwait b{display:block;font-size:15px;color:var(--brand-ink)}.updwait p{margin:4px 0 14px;font-size:13px;color:var(--dim)}.updwait .row{display:flex;gap:8px}
 .updbox{width:min(420px,100%);padding:28px;border-radius:16px;background:var(--card);text-align:center}
 .updbox h2{margin:0 0 6px;font-size:19px;color:var(--brand-ink)}
 .updbox p{margin:0 0 18px;font-size:14px;color:var(--dim)}
@@ -2899,22 +2901,38 @@ function updShow(doing, pct) {
   el.querySelector(".updbar").setAttribute("aria-valuenow", pct);
   el.querySelector("small").textContent = pct + "% · Your videos and settings stay as they are.";
 }
-function updHide() { $("#updcard")?.remove(); clearInterval(S.updTimer); S.updTimer = null; }
+// a live recording is running: a small card in the corner, and the rest of SuluCut stays usable
+function updWait(w) {
+  $("#updcard")?.remove();
+  const what = [w.live ? `${w.live} live recording${w.live === 1 ? "" : "s"}` : "", w.uploads ? "a video being uploaded" : ""].filter(Boolean).join(" and ") || "SuluCut to be ready";
+  const html = `<b>The update is ready</b><p>Waiting for ${what}.${w.live && !w.uploads ? " If you update now, the recording pauses for a moment, then carries on." : ""}</p><div class="row">${w.live ? `<button class="btn sm primary" data-act="updgo">Update now</button>` : ""}<button class="btn sm" data-act="updstop">Not now</button></div>`;
+  let el = $("#updwait");
+  if (!el) { el = document.createElement("div"); el.id = "updwait"; el.className = "updwait"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
+}
+function updHide() { $("#updcard")?.remove(); $("#updwait")?.remove(); clearInterval(S.updTimer); S.updTimer = null; }
 function updWatch() {
   if (S.updTimer) return;
-  let gone = false, pct = 5, doing = "Getting ready";
-  updShow(doing, pct);
+  let gone = false, pct = 5, doing = "Getting ready", asking = false;
+  if (S.status.updater?.waiting) updWait(S.status.updater.waiting); else updShow(doing, pct);
   S.updTimer = setInterval(async () => {
+    if (asking) return;
+    asking = true;
+    try { await look(); } finally { asking = false; }
+  }, 700);
+  async function look() {
     let st;
     try { const r = await fetch("/api/update", {headers: {"Accept": "application/json"}}); if (!r.ok) throw 0; st = await r.json(); }
-    catch { gone = true; pct = Math.min(97, pct + 1); return updShow("Restarting SuluCut", pct); }
+    catch { gone = true; pct = Math.min(97, pct + 1); $("#updwait")?.remove(); return updShow("Restarting SuluCut", pct); }
     if (gone) { updShow("Done", 100); clearInterval(S.updTimer); return setTimeout(() => location.reload(), 700); }
     if (st.error) { updHide(); return toast("The update didn't work, so SuluCut stayed on this version. " + st.error, "bad"); }
-    if (!st.doing) { updHide(); return; }
+    if (!st.doing) { updHide(); S.status.updater = st; return; }
+    if (st.waiting) return updWait(st.waiting);
+    $("#updwait")?.remove();
     doing = st.doing; pct = Math.max(pct, st.percent || 0);
     pct = Math.min((st.percent || pct) + 12, pct + 1);          // keeps moving inside a long step, never past the next
     updShow(doing, pct);
-  }, 1500);
+  }
 }
 function updateHow() {
   const up = S.status?.update, d = $("#formdlg"); if (!up || d.open) return;
@@ -7350,6 +7368,8 @@ document.addEventListener("click", async e => {
       const st = await send("/api/update/install", {});
       S.status.updater = st; drawShell(); return updWatch();
     }
+    if (a === "updgo") { b.disabled = true; await send("/api/update/install", {now: true}); return; }
+    if (a === "updstop") { await send("/api/update/not-now", {}); updHide(); S.status.updater = {...S.status.updater, doing: ""}; return toast("SuluCut will not update now. You can do it later from the notice."); }
     if (a === "updlater") { try { localStorage.setItem("sulucut_update_seen", S.status.update?.latest || ""); } catch {} return drawShell(); }
     if (a === "keephours") {
       const r = await send("/api/storage/keep", {hours: Number(d.h)}, "PUT");

@@ -1686,6 +1686,22 @@ def _stopped_for_good(job):
         jobs.save(job)
 
 
+def pause_for_restart():
+    """SuluCut is about to restart for an update: each recording is saved as it stands and its ffmpeg ended, so the new
+    version carries it on (start, below) without two of them writing into the same folder. The recorder service's own
+    recordings (SULUCUT_RECORDER=1) are left running: they outlive the app anyway."""
+    for s in active():
+        try:
+            s._save_state()
+            jobs.save(s.job)
+            if isinstance(s.cap, capture.Local) and s.cap.alive():
+                s.cap.proc.kill()
+                s.cap.proc.wait(timeout=5)
+        except Exception:  # noqa: BLE001 - one recording must not hold up the rest
+            import traceback
+            traceback.print_exc()
+
+
 def start():
     paused = []
     for j in jobs.all_jobs():

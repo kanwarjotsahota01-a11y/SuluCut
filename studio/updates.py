@@ -11,8 +11,10 @@ sent. The owner sees a notice in the dashboard within a minute or two, with no r
     SULUCUT_UPDATE_CHECK=0  never look
 
 The owner can also update from the dashboard (**Update now**), or switch on **Update automatically** (off by default).
-Updating is `git pull`, then the requirements if they changed, then SuluCut starts itself again. It only happens while
-nothing is recording or making clips, and if the new version can't start, the old one is put back."""
+Updating is `git pull`, then the requirements if they changed, then SuluCut starts itself again. Videos being made are
+no reason to wait: they carry on after the restart. A live recording is: the owner can wait for it, or update now (the
+recording pauses for a moment, then carries on). An automatic update waits until nothing at all is running. If the new
+version can't start, the old one is put back."""
 import json
 import os
 import re
@@ -32,6 +34,7 @@ REPO = (config.env("SULUCUT_UPDATE_REPO") or config.REPO).strip().strip("/")
 BRANCH = (config.env("SULUCUT_UPDATE_BRANCH") or "main").strip()
 ON = config.env("SULUCUT_UPDATE_CHECK", "1") != "0" and bool(re.fullmatch(r"[\w.\-]+/[\w.\-]+", REPO))
 EVERY = 60
+NOT_THE_APP = ("website/", "docs/", ".github/", "vercel.json", "README.md", "AGENTS.md", "DEPLOY.md", "GAMING.md")
 UA = {"User-Agent": "SuluCut-update-check"}
 _state = {"checked": 0.0, "result": None, "seen": "", "notes": None}
 _lock = threading.Lock()
@@ -85,6 +88,9 @@ def _what_changed(here: str):
     if r.status_code != 200:
         return None
     d = r.json()
+    files = [str(f.get("filename") or "") for f in d.get("files") or []]
+    if files and len(files) < 300 and all(f.startswith(NOT_THE_APP) for f in files):
+        return 0, []                         # only the website or the guides changed: nothing to update here
     notes = []
     for c in reversed(d.get("commits") or []):
         msg = str((c.get("commit") or {}).get("message") or "").strip().splitlines()
@@ -135,6 +141,10 @@ def latest():
 # ---------------------------------------------------------------- updating from the dashboard
 _inst = {"doing": "", "error": "", "failed": ""}    # what the update is doing now, why the last one failed, and which one
 _idle = lambda: True                                 # noqa: E731 - set by the server: is nothing recording or being made?
+_busy = lambda: {"live": 0, "videos": 0, "uploads": 0}   # noqa: E731 - set by the server: what is running right now
+_pause = lambda: None                                # noqa: E731 - set by the server: get live recordings ready for a restart
+_go = threading.Event()                              # "Update now" was pressed while a recording is running
+_off = threading.Event()                             # "Not now" was pressed
 _inst_lock = threading.Lock()
 
 
@@ -159,7 +169,7 @@ def _act_now():
     try:
         found = check(force=True)
         if found and not _inst["doing"] and can_install()[0]:
-            install()
+            install(gentle=True)
     except Exception:  # noqa: BLE001 - the once-a-minute check tries again
         pass
 
@@ -232,6 +242,7 @@ def state() -> dict:
     ok, why = can_install()
     return {"can": ok, "why": why, "auto": auto_on(), "doing": _inst["doing"], "error": _inst["error"],
             "percent": next((n for start, n in STEPS if _inst["doing"].startswith(start)), 0),
+            "waiting": _busy() if _inst["doing"].startswith("Waiting") else None,
             "version": (RUNNING or "")[:7]}
 
 
@@ -283,8 +294,28 @@ def _restart():
     os._exit(0)
 
 
-def install():
-    """Update now. One at a time; waits for recordings and videos to finish before restarting."""
+class _NotNow(Exception):
+    pass
+
+
+def _clear(gentle: bool) -> bool:
+    """May SuluCut restart now? Videos and clips carry on by themselves afterwards, so only a file still being uploaded
+    and a live recording are waited for. An automatic update (gentle) waits for everything."""
+    if gentle:
+        return _idle()
+    b = _busy()
+    return not b.get("uploads") and (not b.get("live") or _go.is_set())
+
+
+def _wait(gentle: bool):
+    while not _clear(gentle):
+        _inst["doing"] = "Waiting for a live recording or an upload to finish"
+        if _off.wait(0.5):
+            raise _NotNow
+
+
+def install(gentle: bool = False):
+    """Update now, one at a time. The new version is fetched first, so nothing is left to download after a wait."""
     if not _inst_lock.acquire(blocking=False):
         return
     target = (_state["result"] or {}).get("latest", "")
@@ -293,32 +324,50 @@ def install():
         ok, why = can_install()
         if not ok:
             raise RuntimeError(why)
-        while not _idle():
-            _inst["doing"] = "Waiting for recordings and videos to finish"
-            time.sleep(15)
+        if not _clear(gentle):
+            try:
+                _git("fetch", "--quiet")
+            except (RuntimeError, OSError, subprocess.SubprocessError):
+                pass                                # the real download below says what is wrong
+        _wait(gentle)
         if _download():
+            _wait(gentle)
             _inst["doing"] = "Restarting SuluCut"
-            while not _idle():
-                time.sleep(10)
-            time.sleep(2)
+            time.sleep(0.5)                         # the page sees it once, then waits for the new version
+            _pause()
             _restart()
+        _inst["doing"] = ""
+    except _NotNow:
         _inst["doing"] = ""
     except Exception as e:  # noqa: BLE001
         _inst.update(doing="", error=str(e)[:300], failed=target)
     finally:
+        _go.clear()
+        _off.clear()
         _inst_lock.release()
 
 
-def install_soon():
+def install_soon(now: bool = False):
+    """Start updating. `now`: don't wait for a live recording either (also while an update is already waiting)."""
+    if now:
+        _go.set()
+    if _inst_lock.locked():
+        return
+    _off.clear()
     _inst.update(error="", doing="Getting ready")
     threading.Thread(target=install, daemon=True).start()
 
 
-def start(idle=None):
+def not_now():
+    """Stop waiting. An update that is already being put in place is finished."""
+    if _inst["doing"].startswith("Waiting"):
+        _off.set()
+
+
+def start(idle=None, busy=None, pause=None):
     """Look every minute, in the background, for as long as SuluCut runs; update by itself if the owner asked for that."""
-    global _started, _idle
-    if idle:
-        _idle = idle
+    global _started, _idle, _busy, _pause
+    _idle, _busy, _pause = idle or _idle, busy or _busy, pause or _pause
     if not ON or _started:
         return
     _started = True
@@ -328,7 +377,7 @@ def start(idle=None):
             try:
                 found = check()
                 if found and auto_on() and found["latest"] != _inst["failed"] and not _inst["doing"] and _idle() and can_install()[0]:
-                    install()
+                    install(gentle=True)
             except Exception:  # noqa: BLE001
                 pass
             time.sleep(EVERY)

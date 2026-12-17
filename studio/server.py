@@ -104,7 +104,7 @@ def _startup():
     live.start()
     posting.start()
     updates.note_version(used_before=any(config.USERS_DIR.glob("*/*")))
-    updates.start(idle=_nothing_running)   # looks for a newer SuluCut every minute, in the background
+    updates.start(idle=_nothing_running, busy=_whats_running, pause=live.pause_for_restart)   # looks for a newer SuluCut every minute, in the background
     discover.warm_up()
 
 
@@ -520,17 +520,19 @@ def admin_page(request: Request, rest: str = ""):
     return _page("admin.html")
 
 
-def _nothing_running() -> bool:
-    """No recording, video, clip or upload in progress: a safe moment to restart for an update."""
-    if live.active():
-        return False
-    for j in jobs.all_jobs():
-        if j["status"] in ("queued", "running") or any(k.get("status") in ("queued", "rendering") for k in j.get("clips", [])):
-            return False
+def _whats_running() -> dict:
+    """What is in progress: live recordings, videos and clips being made, and whether a file is being uploaded."""
+    videos = sum(1 for j in jobs.all_jobs() if j["status"] in ("queued", "running") or any(k.get("status") in ("queued", "rendering") for k in j.get("clips", [])))
     try:
-        return not any(time.time() - f.stat().st_mtime < 120 for f in (config.TMP_DIR / "uploads").rglob("*"))
+        uploads = any(time.time() - f.stat().st_mtime < 120 for f in (config.TMP_DIR / "uploads").rglob("*") if f.is_file())
     except OSError:
-        return True
+        uploads = False
+    return {"live": len(live.active()), "videos": videos, "uploads": int(uploads)}
+
+
+def _nothing_running() -> bool:
+    """No recording, video, clip or upload in progress: a safe moment to restart."""
+    return not any(_whats_running().values())
 
 
 # ---------------------------------------------------------------- SuluCut as an app: an icon to open it, and closing it
@@ -559,12 +561,19 @@ def app_quit(request: Request):
 
 
 @app.post("/api/update/install")
-def update_install(request: Request):
+def update_install(request: Request, body: dict = Body(default={})):
     _admin(request)
     ok, why = updates.can_install()
     if not ok:
         raise HTTPException(409, why)
-    updates.install_soon()
+    updates.install_soon(now=body.get("now") is True)
+    return updates.state()
+
+
+@app.post("/api/update/not-now")
+def update_not_now(request: Request):
+    _admin(request)
+    updates.not_now()
     return updates.state()
 
 

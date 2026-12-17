@@ -25,6 +25,7 @@ jobs:
       - name: The app's own tests (the quick ones)
         run: |
           python tests/test_updates.py
+          python tests/test_update_now.py
           python tests/test_local.py
           python tests/test_app_icon.py
           python tests/test_captions.py

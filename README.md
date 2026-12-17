@@ -191,7 +191,8 @@ until there is room. (`SULUCUT_DATA` in `.env` still works and takes priority.)
 ## Updating
 
 With a git install, press **Update now** on the notice in the dashboard, or switch on **Settings, Updates, Update
-automatically** (off by default). It waits until nothing is recording or being made, and keeps the old version if the
+automatically** (off by default). An automatic update waits until nothing is recording or being made. **Update now** does not wait for videos: they carry
+on after the restart. With a live recording it asks first. Either way, it keeps the old version if the
 new one can't start. To do it by hand instead:
 
 SuluCut checks GitHub once a minute while it runs. When a newer version is out, the dashboard shows a notice
