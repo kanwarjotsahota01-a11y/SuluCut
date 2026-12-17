@@ -4,7 +4,18 @@
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": "website",
-  "redirects": [
-    { "source": "/(.*)", "destination": "https://sulucut-server.vercel.app/", "permanent": false }
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/(brand|img|assets)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+    }
   ]
 }
