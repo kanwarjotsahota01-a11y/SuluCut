@@ -1,0 +1,7 @@
+name: Idea
+description: Suggest something SuluCut should do
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: {label: What would you like?, description: "What it should do, and what it would help you with."}
+    validations: {required: true}
