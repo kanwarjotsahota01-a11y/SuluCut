@@ -5,7 +5,7 @@ import os, subprocess, sys, tempfile
 from pathlib import Path
 os.environ["SULUCUT_DATA"] = tempfile.mkdtemp(prefix="pc-pieces-"); os.environ["DATABASE_URL"] = ""
 sys.path.insert(0, ".")
-from studio import media, render, templates   # noqa: E402
+from studio import config, media, render, templates   # noqa: E402
 fails = []
 
 
@@ -47,8 +47,13 @@ check("...and its sound", media.probe(b).get("has_audio", True))
 
 
 def psnr(t):
-    r = subprocess.run(["ffmpeg", "-v", "info", "-ss", f"{t:.3f}", "-i", str(a), "-ss", f"{t:.3f}", "-i", str(b), "-frames:v", "1",
-                        "-lavfi", "psnr", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    """The same frame of both clips, picked by its number (seeking by time can land on different frames, since the
+    pieces start on keyframes of their own)."""
+    n = int(round(t * config.OUT_FPS))
+    pick = f"trim=start_frame={n}:end_frame={n + 1},setpts=PTS-STARTPTS"
+    r = subprocess.run(["ffmpeg", "-v", "info", "-i", str(a), "-i", str(b),
+                        "-lavfi", f"[0:v]{pick}[x];[1:v]{pick}[y];[x][y]psnr", "-f", "null", "-"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     m = [x for x in r.stderr.split() if x.startswith("average:")]
     v = m[-1].split(":")[1] if m else "0"
     return 99.0 if v == "inf" else float(v)

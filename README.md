@@ -25,28 +25,43 @@ live stream and clip the highlights while the stream is still running.
 |---|---|
 | ![A finished clip with its title, caption and hashtags](docs/clip.jpg) | ![The style editor](docs/styles.jpg) |
 
-## Quick start on Windows
+## Download
 
-1. Press **Code**, then **Download ZIP** at the top of this page, and extract it to `C:\SuluCut`.
-2. Double-click **`INSTALL-WINDOWS.bat`**. It sets up what SuluCut needs and asks before installing Python or ffmpeg.
-3. Double-click **`START-SULUCUT.bat`**. SuluCut opens in its own window.
-4. Open the **AI** page, choose your AI service, paste your key and press **Save**.
+**[Get the latest release →](https://github.com/kanwarjotsahota01-a11y/SuluCut/releases/latest)**
 
-The first start downloads the speech model once (about 480 MB). Want **Update now** to work from the dashboard? Get
-SuluCut with `git clone https://github.com/kanwarjotsahota01-a11y/SuluCut.git C:\SuluCut` instead of the ZIP.
+| Your device | Get this | Then |
+|---|---|---|
+| **Windows 10 / 11** | `SuluCut-Setup-<version>.exe` | Run it. It installs Python, ffmpeg and SuluCut by itself, then puts a SuluCut icon on your desktop and in the Start menu. No administrator rights needed. |
+| **Windows, no installer** | `SuluCut-<version>.zip` | Extract to `C:\SuluCut`, double-click `INSTALL-WINDOWS.bat`, then `START-SULUCUT.bat`. |
+| **Mac** | `SuluCut-<version>.zip` | Extract, then double-click `START-SULUCUT.command`. The first time, right-click it and choose **Open**. |
+| **Linux** | `SuluCut-<version>.zip` | Extract, run `./install.sh`, then `./start-sulucut.sh`. |
+| **Phone or tablet** | nothing to install | On your computer start **SuluCut on my Wi-Fi** (`START-SULUCUT-WIFI.bat`, or `./start-sulucut-wifi.sh`) and open the address it shows in your phone's browser. Anyone on that Wi-Fi can use it, so use it at home. |
+| **Server** | this repository | `docker compose up -d` (see [DEPLOY.md](DEPLOY.md)). Switch sign-in on with `SULUCUT_ACCOUNTS=1`. |
 
-## Quick start on a Mac or Linux
+Windows may say "Windows protected your PC" because the installer isn't signed: press **More info**, then **Run
+anyway**. The first start downloads the speech model once (about 480 MB). Then open the **AI** page, choose your AI
+service, paste your key and press **Save**.
 
-You need Python 3.10 to 3.13 and ffmpeg (`brew install ffmpeg`, or `sudo apt install ffmpeg`).
+Keep SuluCut in a short folder that stays put (`C:\SuluCut`, `~/sulucut`): long folder paths stop the speech model
+from loading on Windows.
+
+### From the code (to use Update now in the dashboard)
 
 ```bash
-git clone https://github.com/kanwarjotsahota01-a11y/SuluCut.git ~/sulucut
+git clone https://github.com/kanwarjotsahota01-a11y/SuluCut.git ~/sulucut      # on Windows: C:\SuluCut
 cd ~/sulucut
-python3 tools/setup_sulucut.py
-.venv/bin/python -m studio.launch
+./install.sh                     # on Windows: INSTALL-WINDOWS.bat
+./start-sulucut.sh               # on Windows: START-SULUCUT.bat
 ```
 
-It opens at http://127.0.0.1:8765, with no sign-in. Keep SuluCut in a short folder that stays put, not a temporary one.
+It opens at http://127.0.0.1:8765, with no sign-in.
+
+### Making a new release
+
+Push a tag (`git tag v1.0.1 && git push origin v1.0.1`), or run **Actions → Release → Run workflow**. GitHub builds
+the ZIP and the Windows installer (`packaging/build.sh`), checks they install and start on Windows, a Mac and Linux,
+and publishes them on the Releases page. To build them on your own computer: `bash packaging/build.sh 1.0.1` (needs
+`makensis`).
 
 ## What it does
 

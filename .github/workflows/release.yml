@@ -1,0 +1,125 @@
+name: Release
+
+# Builds the downloads (SuluCut-<version>.zip and SuluCut-Setup-<version>.exe), checks that they really install and
+# start on Windows, a Mac and Linux, then puts them on a GitHub release.
+#   Automatic: push a tag such as v1.0.1  (git tag v1.0.1 && git push origin v1.0.1)
+#   By hand:   Actions, Release, Run workflow, type a version
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, for example 1.0.1"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          V="${{ github.event.inputs.version }}"
+          [ -z "$V" ] && V="${GITHUB_REF_NAME#v}"
+          echo "version=${V#v}" >> "$GITHUB_OUTPUT"
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: bash packaging/build.sh "${{ steps.v.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: downloads
+          path: dist/*
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: downloads
+      - name: The installer installs SuluCut (silently, as a person would with clicks)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem SuluCut-Setup-*.exe | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '/S', '/D=C:\SuluCut' -Wait
+          if (-not (Test-Path 'C:\SuluCut\.venv\Scripts\pythonw.exe')) { throw "SuluCut's Python environment is missing" }
+          if (-not (Test-Path "$env:USERPROFILE\Desktop\SuluCut.lnk")) { throw "The desktop icon is missing" }
+          if (-not (Test-Path 'C:\SuluCut\Uninstall SuluCut.exe')) { throw "The uninstaller is missing" }
+      - name: SuluCut starts and answers
+        shell: pwsh
+        run: |
+          $env:SULUCUT_FETCH_MODEL = "0"
+          $env:SULUCUT_UPDATE_CHECK = "0"
+          $p = Start-Process -FilePath 'C:\SuluCut\.venv\Scripts\python.exe' -ArgumentList '-m', 'studio.server' -WorkingDirectory 'C:\SuluCut' -PassThru
+          for ($i = 0; $i -lt 60; $i++) {
+            try { if ((Invoke-WebRequest http://127.0.0.1:8765/healthz -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200) { Write-Host "SuluCut answered"; Stop-Process $p -Force; exit 0 } } catch {}
+            Start-Sleep 2
+          }
+          throw "SuluCut did not start"
+
+  mac-linux:
+    needs: build
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: downloads
+      - name: The ZIP installs and starts
+        env:
+          SULUCUT_FETCH_MODEL: "0"
+          SULUCUT_UPDATE_CHECK: "0"
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          unzip -q SuluCut-*.zip
+          cd SuluCut
+          ./install.sh --yes
+          .venv/bin/python -m studio.server &
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8765/healthz && exit 0; sleep 2; done
+          exit 1
+
+  release:
+    needs: [build, windows, mac-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: downloads
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.build.outputs.version }}
+          name: SuluCut ${{ needs.build.outputs.version }}
+          make_latest: true
+          files: dist/*
+          body: |
+            ## Download SuluCut
+
+            | Your device | Get this | Then |
+            |---|---|---|
+            | **Windows 10 / 11** | `SuluCut-Setup-${{ needs.build.outputs.version }}.exe` | Run it. It installs Python, ffmpeg and SuluCut by itself and puts an icon on your desktop. |
+            | **Windows (no installer)** | `SuluCut-${{ needs.build.outputs.version }}.zip` | Extract to `C:\SuluCut`, double-click `INSTALL-WINDOWS.bat`, then `START-SULUCUT.bat`. |
+            | **Mac** | `SuluCut-${{ needs.build.outputs.version }}.zip` | Extract, double-click `START-SULUCUT.command` (first time: right-click, Open). |
+            | **Linux** | `SuluCut-${{ needs.build.outputs.version }}.zip` | Extract, run `./install.sh`, then `./start-sulucut.sh`. |
+            | **Phone / tablet** | nothing to install | On your computer run **SuluCut on my Wi-Fi**, then open the address it shows in your phone's browser. |
+            | **Server / Docker** | this repository | `docker compose up -d` (see DEPLOY.md). |
+
+            Windows may show "Windows protected your PC" because the installer isn't signed: press **More info**, then **Run anyway**.
+            The first start downloads the speech model once (about 480 MB). Then open the **AI** page and add your AI key.

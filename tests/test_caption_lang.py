@@ -50,7 +50,7 @@ from studio import render   # noqa: E402
 uw = [{"w": w, "s": i * 0.5, "e": i * 0.5 + 0.4} for i, w in enumerate("یار یہ کیا ہے".split())]
 ass = render.build_ass(uw, 0, 3, "", "bounce", [], 400, 1400, script="ur")
 check("Urdu captions are drawn with an Urdu font, a whole line at a time",
-      "Noto Sans Arabic ExtraBold" in ass and "یار {\c&H00F0FF&}یہ" in ass and "\pos(540," in ass, ass[-400:])
+      "Noto Sans Arabic ExtraBold" in ass and r"یار {\c&H00F0FF&}یہ" in ass and r"\pos(540," in ass, ass[-400:])
 hw = [{"w": w, "s": i * 0.5, "e": i * 0.5 + 0.4} for i, w in enumerate("यार यह क्या है".split())]
 check("Hindi captions are drawn with a Devanagari font", "Poppins ExtraBold" in render.build_ass(hw, 0, 3, "", "bounce", [], 400, 1400, script="hi"))
 check("a language that isn't on the list changes nothing", brain.translate_captions(said, "xx")[0] == said)
