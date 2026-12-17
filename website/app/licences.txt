@@ -1,0 +1,20 @@
+SuluCut online uses these open-source parts. Thank you to everyone who made them.
+
+SuluCut, based on PeakCut
+  MIT licence. Copyright (c) 2026 PeakCut contributors, Copyright (c) 2026 SuluCut contributors.
+  https://github.com/haziqahmedqasmi/peakcut
+  Full text: https://github.com/kanwarjotsahota01-a11y/SuluCut/blob/main/LICENSE
+
+Mediabunny (reading and writing videos), unchanged
+  Mozilla Public License 2.0. Source: https://github.com/Vanilagy/mediabunny
+  Full text: https://mozilla.org/MPL/2.0/
+
+Transformers.js by Hugging Face (running the speech model), unchanged
+  Apache License 2.0. Source: https://github.com/huggingface/transformers.js
+  Includes ONNX Runtime Web by Microsoft, MIT licence: https://github.com/microsoft/onnxruntime
+
+Whisper speech models by OpenAI, converted by the ONNX Community on Hugging Face
+  Apache License 2.0. https://huggingface.co/openai/whisper-base
+
+Fonts: Archivo Black, Anton, Poppins and Bangers
+  SIL Open Font License 1.1. The licence texts are in studio/fonts of the SuluCut repository.
