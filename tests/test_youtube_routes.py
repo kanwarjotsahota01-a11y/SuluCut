@@ -136,6 +136,92 @@ got = media.info(YT)
 media._ydl = real
 check("a link's details come through another way when the plain one is refused", (got["title"], got["duration"], len(calls)), ("T", 61.0, 2))
 
+# ---- one refused file is about that video, not about this computer
+reset()
+
+
+def file_refused(x):
+    raise RuntimeError("ERROR: unable to download video data: HTTP Error 403: Forbidden")
+
+
+media.time.sleep, nap = (lambda s: None), media.time.sleep
+try:
+    media._yt(YT, file_refused)
+    got = ""
+except media.YouTubeBlocked as e:
+    got = str(e)
+media.time.sleep = nap
+check("one video's file refused every way: said so", got, media.YT_BLOCKED)
+work, seen = asker(set())
+check("...and the next link is asked for as usual, at once", (media.youtube_paused(), media._yt(YT, work)), (False, "plain"))
+
+# ---- Try again asks afresh
+reset()
+media._yt_refused_until, media._ROUTE_REFUSED["direct"] = media.time.time() + 600, media.time.time() + 600
+media.forgive()
+work, seen = asker(set())
+check("Try again asks YouTube at once, the usual way first", (media._yt(YT, work), [s[0] for s in seen]), ("plain", ["plain"]))
+
+# ---- the program YouTube's addresses are worked out with comes with SuluCut
+media._helper["at"] = 0
+check("it is installed with the requirements, and found", media.helper_ready())
+media._helper.update(at=media.time.time(), ok=False)
+check("missing: the message says so, and what to press", "Fix YouTube" in media.blocked() and media.blocked().startswith("YouTube isn't letting"))
+media._helper["at"] = 0
+
+# ---- live streams get the second way too
+from studio import live   # noqa: E402
+import yt_dlp            # noqa: E402
+reset()
+asked = []
+
+
+class LiveYDL(FakeYDL):
+    def extract_info(self, url, download=False):
+        asked.append(bool(self.opts.get("extractor_args")))
+        if not asked[-1]:
+            raise BOT
+        return {"title": "Live now", "uploader": "U", "id": "x", "is_live": True, "url": "https://example.com/a.m3u8"}
+
+
+real, yt_dlp.YoutubeDL = yt_dlp.YoutubeDL, LiveYDL
+got = live.resolve("https://www.youtube.com/@someone/live")
+yt_dlp.YoutubeDL = real
+check("a live stream refused the first way is recorded through the second", (got["title"], got["urls"], asked), ("Live now", ["https://example.com/a.m3u8"], [False, True]))
+
+# ---- Try again and Fix YouTube, from the page
+os.environ["SULUCUT_AI_KEY"] = "x" * 20
+from fastapi.testclient import TestClient   # noqa: E402
+from studio import auth, ctx, db, jobs, server, updates   # noqa: E402
+db.init()
+B = "http://127.0.0.1:8765"
+c, H = TestClient(server.app, base_url=B), {"Origin": B}
+server._need_ai = lambda: None
+jobs.enqueue = lambda job: jobs.save(job)
+with ctx.as_user(auth.local_user().id):
+    j = jobs.create({"type": "url", "url": YT, "name": YT}, {"max_clips": 4}, enqueue=False)
+    j.update(status="error", error=media.YT_BLOCKED)
+    jobs.save(j)
+    f = jobs.create({"type": "file", "path": "x.mp4", "name": "x"}, {}, enqueue=False)
+    f.update(status="error", error="broken")
+    jobs.save(f)
+media._yt_refused_until = media.time.time() + 600
+r = c.post(f"/api/jobs/{j['id']}/again", headers=H)
+check("Try again puts the video back in line, settings kept, and forgets the refusal",
+      (r.status_code, r.json()["status"], r.json().get("error"), r.json()["options"]["max_clips"], media.youtube_paused()), (200, "queued", None, 4, False))
+check("...not for one that is already in line, or an uploaded file", (c.post(f"/api/jobs/{j['id']}/again", headers=H).status_code, c.post(f"/api/jobs/{f['id']}/again", headers=H).status_code), (400, 400))
+ran, did = [], []
+real_run = updates.subprocess.run
+updates.subprocess.run = lambda cmd, **k: (ran.append(cmd) or type("R", (), {"returncode": 0, "stderr": "", "stdout": ""})()) if "pip" in cmd else real_run(cmd, **k)
+updates._starts_ok, updates._pause, updates._restart = (lambda: did.append("checked")), (lambda: did.append("pause")), (lambda: did.append("restart"))
+check("another website can't press Fix YouTube", c.post("/api/youtube/renew", json={}, headers={"Origin": "https://evil.example"}).status_code, 403)
+check("Fix YouTube starts", c.post("/api/youtube/renew", json={}, headers=H).status_code, 200)
+end = media.time.time() + 8
+while "restart" not in did and media.time.time() < end:
+    media.time.sleep(0.05)
+updates.subprocess.run = real_run
+check("...it gets the newest helper, checks SuluCut still starts, and restarts", (ran[0][-2:], did), (["--upgrade", "yt-dlp[default,deno]"], ["checked", "pause", "restart"]))
+
 print()
 print("ALL PASSED" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)

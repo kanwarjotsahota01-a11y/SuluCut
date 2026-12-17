@@ -347,6 +347,52 @@ def install(gentle: bool = False):
         _inst_lock.release()
 
 
+# ---------------------------------------------------------------- YouTube's helper
+YOUTUBE = "yt-dlp[default,deno]"
+
+
+def can_renew() -> bool:
+    """SuluCut's own Python folder can be changed from here (not inside Docker, where it is part of the image)."""
+    return not Path("/.dockerenv").exists()
+
+
+def _renew():
+    """The newest YouTube downloader and its helper program, then SuluCut starts again with them. YouTube changes often,
+    and then an older one is refused until it is renewed."""
+    if not _inst_lock.acquire(blocking=False):
+        return
+    try:
+        _inst.update(error="", doing="Installing the newest YouTube helper")
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "--upgrade", YOUTUBE], cwd=config.ROOT,
+                           capture_output=True, text=True, timeout=1800)
+        if r.returncode != 0:
+            raise RuntimeError("The YouTube helper couldn't be installed. Check the internet connection and try again. " + (r.stderr or "").strip()[-160:])
+        _inst["doing"] = "Checking that SuluCut still starts"
+        _starts_ok()
+        _wait(False)
+        _inst["doing"] = "Restarting SuluCut"
+        time.sleep(0.5)
+        _pause()
+        _restart()
+        _inst["doing"] = ""
+    except _NotNow:
+        _inst["doing"] = ""
+    except Exception as e:  # noqa: BLE001
+        _inst.update(doing="", error=str(e)[:300])
+    finally:
+        _go.clear()
+        _off.clear()
+        _inst_lock.release()
+
+
+def renew_soon():
+    if _inst_lock.locked():
+        return
+    _off.clear()
+    _inst.update(error="", doing="Installing the newest YouTube helper")
+    threading.Thread(target=_renew, daemon=True).start()
+
+
 def install_soon(now: bool = False):
     """Start updating. `now`: don't wait for a live recording either (also while an update is already waiting)."""
     if now:

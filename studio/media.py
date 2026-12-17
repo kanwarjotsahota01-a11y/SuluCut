@@ -21,7 +21,9 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 # through each address in SULUCUT_YT_PROXIES, if you set any (optional: proxies of your own, comma-separated). A way
 # that was refused is skipped for a few minutes. Only when every way is refused is the link turned away, with a
 # clear message.
-YT_PAUSE = 600
+# Links are only turned away for everyone when YouTube asked "are you a bot?", which is about this machine. A refused
+# file (403) is about that one video: the next link is tried as usual.
+YT_PAUSE = 120 if not config.ACCOUNTS else 600      # on your own computer a short rest is enough
 _yt_refused_until = 0.0
 _ROUTE_REFUSED: dict = {}           # route name -> refused until
 _ROUTE_LAST = ""                    # the last route that worked: tried first next time
@@ -44,7 +46,7 @@ def _yt(url, work):
         return work({})
     check_youtube(url)
     now = time.time()
-    tried = 0
+    tried, about_us = 0, False
     for name, extra in _routes():
         if _ROUTE_REFUSED.get(name, 0) > now:
             continue
@@ -59,14 +61,47 @@ def _yt(url, work):
                 got = work(extra)
         except Exception as e:  # noqa: BLE001
             if _BOT_CHECK.search(str(e)) or _DATA_REFUSED.search(str(e)) or (extra.get("proxy") and _PROXY_DOWN.search(str(e))):
-                _ROUTE_REFUSED[name] = time.time() + YT_PAUSE
+                if not _DATA_REFUSED.search(str(e)) or _BOT_CHECK.search(str(e)):
+                    _ROUTE_REFUSED[name] = time.time() + YT_PAUSE
+                    about_us = True
                 continue
             raise
         _ROUTE_LAST = name
         return got
     # every way is refused right now: turn YouTube links away for a little while instead of each one waiting to fail
-    _yt_refused_until = time.time() + (YT_PAUSE if tried else 60)
-    raise YouTubeBlocked(YT_BLOCKED)
+    if about_us or not tried:
+        _yt_refused_until = time.time() + (YT_PAUSE if tried else 60)
+    raise YouTubeBlocked(blocked())
+
+
+def forgive():
+    """Someone pressed Try again, or YouTube's helper was just renewed: ask YouTube afresh, every way."""
+    global _yt_refused_until
+    _yt_refused_until = 0.0
+    _ROUTE_REFUSED.clear()
+
+
+_helper = {"at": 0.0, "ok": True}
+
+
+def helper_ready() -> bool:
+    """Is the program here that YouTube's download addresses are worked out with (Deno, from requirements.txt)?
+    Without it YouTube refuses most videos and live streams. Looked at again every few minutes."""
+    if time.time() - _helper["at"] > 300:
+        ok = True
+        try:
+            from yt_dlp.utils._jsruntime import DenoJsRuntime
+            got = DenoJsRuntime().info
+            ok = bool(got and got.supported)
+        except Exception:  # noqa: BLE001 - another yt-dlp, which looks for it in its own way: nothing to say
+            pass
+        _helper.update(at=time.time(), ok=ok)
+    return _helper["ok"]
+
+
+def blocked() -> str:
+    """What is said when YouTube refuses, with the reason when it is one that can be fixed here."""
+    return YT_BLOCKED if helper_ready() else YT_BLOCKED + " The part of SuluCut that talks to YouTube is missing on this computer: press Fix YouTube."
 
 
 _PROXY_DOWN = re.compile(r"Unable to connect to proxy|ProxyError|Tunnel connection failed|Connection refused", re.I)
@@ -96,7 +131,7 @@ def youtube_paused() -> bool:
 def check_youtube(url: str):
     """Raise YouTubeBlocked straight away if YouTube is refusing this server right now."""
     if is_youtube(url) and youtube_paused():
-        raise YouTubeBlocked(YT_BLOCKED)
+        raise YouTubeBlocked(blocked())
 
 
 def note_refusal(url: str, err) -> bool:

@@ -577,6 +577,17 @@ def update_not_now(request: Request):
     return updates.state()
 
 
+@app.post("/api/youtube/renew")
+def youtube_renew(request: Request):
+    """Fix YouTube: the newest downloader and its helper program, for when YouTube refuses videos or streams."""
+    _admin(request)
+    if not updates.can_renew():
+        raise HTTPException(409, "This copy runs in Docker. Get the newest YouTube helper with: docker compose build --no-cache app && docker compose up -d")
+    media.forgive()
+    updates.renew_soon()
+    return updates.state()
+
+
 @app.put("/api/update/auto")
 def update_auto(request: Request, body: dict = Body(...)):
     _admin(request)
@@ -587,7 +598,7 @@ def update_auto(request: Request, body: dict = Body(...)):
 @app.get("/api/update")
 def update_get(request: Request):
     _admin(request)
-    return {**updates.state(), "found": updates.latest()}
+    return {**updates.state(), "found": updates.latest(), "youtube": {"ready": media.helper_ready(), "can": updates.can_renew()}}
 
 
 @app.get("/healthz")
@@ -1295,6 +1306,26 @@ def live_ask(jid: str, body: dict = Body(default={})):
         return jobs.public(jobs.set_live_ask(jid, (body or {}).get("ask", "")))
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+@app.post("/api/jobs/{jid}/again")
+def job_again(jid: str):
+    """A video from a link that failed, tried again from the start with the same settings."""
+    job = jobs.get(jid)
+    if not job:
+        raise HTTPException(404, "No such video")
+    if job.get("kind") == "live" or (job.get("source") or {}).get("type") != "url":
+        raise HTTPException(400, "Only a video added with a link can be tried again.")
+    if job["status"] != "error":
+        raise HTTPException(400, "This video is still being worked on, or already done.")
+    _job_slots()
+    _need_ai()
+    media.forgive()
+    for k in ("cancel_asked", "resume", "done_blocks"):
+        job.pop(k, None)
+    job.update(status="queued", stage="Waiting to try again", progress=0.0, error=None, clips=[])
+    jobs.enqueue(job)
+    return jobs.public(job)
 
 
 @app.post("/api/jobs/{jid}/clip-anyway")

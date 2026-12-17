@@ -90,11 +90,14 @@ def resolve(url: str, height: int = 720) -> dict:
     import yt_dlp
     opts = {"quiet": True, "no_warnings": True, "noplaylist": True, "logger": _Quiet(),
             "format": f"b[height<={height}]/bv*[height<={height}]+ba/b"}
-    if media.is_youtube(url) and media.youtube_paused():
-        raise NotLive(media.YT_BLOCKED)
+
+    def work(more):
+        with yt_dlp.YoutubeDL({**opts, **more}) as ydl:
+            return ydl.extract_info(url, download=False)
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=False)
+        info = media._yt(url, work)           # YouTube: the second way too, when the first one is refused
+    except media.YouTubeBlocked as e:
+        raise NotLive(str(e)) from e
     except Exception as e:  # noqa: BLE001
         if media.note_refusal(url, e):
             raise NotLive(media.YT_BLOCKED) from e
@@ -110,6 +113,21 @@ def resolve(url: str, height: int = 720) -> dict:
         raise NotLive("Could not open the live stream.")
     return {"urls": urls, "title": title, "id": str(info.get("id") or ""),
             "uploader": info.get("uploader") or info.get("channel") or ""}
+
+
+_said_refused: dict = {}      # (user, creator) -> when their activity last said YouTube refused their stream
+
+
+def _say_refused(c: dict, why: str):
+    """Automatic recording found them live but YouTube wouldn't hand the stream over: said on their activity (every
+    three hours at most), instead of nothing happening and nobody knowing why."""
+    if not why.startswith("YouTube isn't letting"):
+        return
+    k = (ctx.uid(), c["id"])
+    if time.time() - _said_refused.get(k, 0) > 3 * 3600:
+        _said_refused[k] = time.time()
+        creators.log(c["id"], "They are live on YouTube, but YouTube refused the stream, so it is not being recorded. "
+                              + ("SuluCut keeps trying." if media.helper_ready() else "Press Fix YouTube in Settings, Updates."))
 
 
 def active():
@@ -1565,7 +1583,7 @@ def start_session(creator: dict, url=None) -> dict:
     if not media.site_allowed(url):
         raise ValueError("Channel links must be from YouTube, Twitch or Kick.")
     if media.is_youtube(url) and media.youtube_paused():
-        raise ValueError(media.YT_BLOCKED.replace("download videos", "record YouTube streams")
+        raise ValueError(media.blocked().replace("download videos", "record YouTube streams")
                          .replace("Upload the video file instead, or use a Twitch or Kick link. YouTube links",
                                   "Twitch and Kick streams still work. YouTube"))
     if len(active_mine()) >= config.MAX_LIVE_PER_USER:
@@ -1649,11 +1667,10 @@ def _watch_one(c):
                 continue
             if media.is_youtube(url):
                 # check YouTube will hand over the stream before making a recording that could only fail
-                if media.youtube_paused():
-                    continue
                 try:
                     resolve(normalize(url))
-                except NotLive:
+                except NotLive as e:
+                    _say_refused(c, str(e))
                     continue
             try:
                 brain.require_ai()             # no working AI key: nothing is recorded (the pages show the warning)
