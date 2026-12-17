@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SuluCut: turn long videos into captioned clips, online</title>
-<meta name="description" content="Open a long video and get captioned vertical clips for Shorts, Reels and TikTok. It works in your browser: no download, no sign-up, no AI key.">
+<title>SuluCut: AI Clip Maker for Twitch, Kick &amp; YouTube Live Streams</title>
+<meta name="description" content="SuluCut clips Twitch, Kick and YouTube live streams while they're still live. AI finds the best moments and turns them into captioned vertical Shorts, Reels and TikToks. Free and open source.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#07090F">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SuluCut">
 <meta property="og:image" content="https://raw.githubusercontent.com/kanwarjotsahota01-a11y/SuluCut/main/docs/social-preview.png">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/kanwarjotsahota01-a11y/SuluCut/main/docs/social-preview.png">
-<meta property="og:title" content="SuluCut: turn long videos into captioned clips, online">
-<meta property="og:description" content="Open a long video and get captioned vertical clips for Shorts, Reels and TikTok. It works in your browser: no download, no sign-up, no AI key.">
+<meta property="og:title" content="SuluCut: clip live streams while they're still live">
+<meta property="og:description" content="AI stream clipper for Twitch, Kick and YouTube. Captioned vertical clips for Shorts, Reels and TikTok. Free and open source, on your own AI key.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="SuluCut: turn long videos into captioned clips, online">
-<meta name="twitter:description" content="Open a long video and get captioned vertical clips for Shorts, Reels and TikTok. It works in your browser: no download, no sign-up, no AI key.">
+<meta name="twitter:title" content="SuluCut: clip live streams while they're still live">
+<meta name="twitter:description" content="AI stream clipper for Twitch, Kick and YouTube. Captioned vertical clips. Free and open source.">
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
 <link rel="preload" as="image" href="/brand/demo-hype.jpg" fetchpriority="high">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SuluCut", "applicationCategory": "MultimediaApplication", "operatingSystem": "Windows, macOS, Linux", "url": "https://github.com/kanwarjotsahota01-a11y/SuluCut", "image": "https://raw.githubusercontent.com/kanwarjotsahota01-a11y/SuluCut/main/docs/social-preview.png", "description": "Free, open source AI clip maker that turns Twitch, Kick and YouTube live streams and videos into captioned vertical clips for YouTube Shorts, Instagram Reels and TikTok.", "isAccessibleForFree": true, "featureList": ["Clips live streams while they are live", "AI picks the best moments", "Word-by-word captions", "Vertical 9:16 clips", "Twitch, Kick and YouTube", "Posts to YouTube Shorts and Instagram Reels", "Works with your own AI key"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "SuluCut", "url": "https://github.com/kanwarjotsahota01-a11y/SuluCut", "logo": "https://raw.githubusercontent.com/kanwarjotsahota01-a11y/SuluCut/main/docs/social-preview.png"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is SuluCut free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. SuluCut is free and open source. You run it on your own computer or server, and there are no plans or fees."}}, {"@type": "Question", "name": "Which AI does it use?", "acceptedAnswer": {"@type": "Answer", "text": "Your own. Add an API key for Gemini, OpenAI, Grok, Claude or OpenRouter, or point it at a local model. Whatever the AI costs is between you and that provider."}}, {"@type": "Question", "name": "What happens without an AI key?", "acceptedAnswer": {"@type": "Answer", "text": "SuluCut needs an AI to choose the moments and write the hooks and titles, so no clips are made until you add one. It can be a key from a service you like, or a free model running on your own computer."}}, {"@type": "Question", "name": "Which videos work best?", "acceptedAnswer": {"@type": "Answer", "text": "Anything with people talking and reacting: live streams, gaming VODs, podcasts, interviews. Links can be from YouTube, Twitch or Kick, or you can upload a video file. Captions are written from English speech."}}, {"@type": "Question", "name": "How long are the clips, and what shape?", "acceptedAnswer": {"@type": "Answer", "text": "Vertical 9:16, the shape Shorts, Reels and TikTok use. They run 15 to 60 seconds by default and you can set your own range. Choose a blurred fill, a zoomed frame or a centre crop."}}, {"@type": "Question", "name": "Can I change a clip afterwards?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open any clip to trim the start and end, rewrite the hook and title, or switch caption style and layout, then re-make it."}}, {"@type": "Question", "name": "Can I clip any streamer?", "acceptedAnswer": {"@type": "Answer", "text": "SuluCut is a tool. You are responsible for having the right to clip and post a creator's content; most clipping programs ask you to follow the creator's own rules."}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Inter:wght@300&display=swap" rel="stylesheet">
@@ -292,84 +295,87 @@ header.nav nav a,header.nav .signin{white-space:nowrap}
 @media (max-width:1120px){header.nav .wrap{gap:12px}header.nav nav{gap:0;font-size:14px}header.nav nav a{padding:8px 9px}}
 @media (max-width:960px){.get{grid-template-columns:1fr}}
 @media (max-width:560px){.cta2 .btn{width:100%}}
-.livepill.on{background:var(--brand)}
 </style>
 </head>
 <body>
 <header class="nav" id="nav"><div class="wrap">
   <a href="/" aria-label="SuluCut home"><img src="/brand/logo-light.svg" alt="SuluCut"></a>
-  <nav aria-label="Sections"><a href="#how">How it works</a><a href="#features">Features</a><a href="#free">Free</a><a href="#for">Who it's for</a><a href="#faq">FAQ</a></nav>
-  <a class="btn primary cta" href="/app/">Make clips</a>
+  <nav aria-label="Sections"><a href="#how">How it works</a><a href="#features">Features</a><a href="#get">Install</a><a href="#open">Open source</a><a href="#for">Who it's for</a><a href="#faq">FAQ</a></nav>
+  <a class="signin" href="https://github.com/kanwarjotsahota01-a11y/SuluCut">GitHub</a>
+  <a class="btn primary cta" href="#get">Get SuluCut</a>
 </div></header>
 
 <main>
 <div class="hero">
   <div class="hero-top"><div class="ga-bg" id="heroAscii" aria-hidden="true"></div>
   <div class="hero-copy">
-    <a class="announce reveal" href="#how"><span class="livepill on"><i></i>Online</span><span class="al">No download, no sign-up and no AI key</span><span class="as">No download, no sign-up</span> <b>See how <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></b></a>
-    <h1 class="reveal" style="--d:.05s">Turn long videos into clips <span class="hl">right in your browser</span></h1>
-    <p class="lede reveal" style="--d:.12s">Open a video. SuluCut finds the best moments, cuts them upright and writes the captions. You edit, then download an MP4.</p>
-    <div class="reveal" style="--d:.2s"><div class="cta2"><a class="btn primary" href="/app/">Make clips online <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a><a class="btn" href="#how">How it works</a></div></div>
-    <div class="notes reveal" style="--d:.28s"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg><span>Free to use</span></span><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>No AI key needed</span><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>Videos stay on your device</span></div>
+    <a class="announce reveal" href="#live"><span class="livepill"><i></i>Live</span><span class="al">Clips YouTube, Twitch and Kick streams as they happen</span><span class="as">Clips streams as they happen</span> <b>See how <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></b></a>
+    <h1 class="reveal" style="--d:.05s">Clip live streams <span class="hl">while they are still live</span></h1>
+    <p class="lede reveal" style="--d:.12s">Add a streamer once. SuluCut records the stream, finds the best moments and hands you captioned vertical clips while it is still live. Replays work too.</p>
+    <div class="reveal" style="--d:.2s"><div class="cta2"><a class="btn primary" href="#get"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg>Get SuluCut free</a><a class="btn" href="https://github.com/kanwarjotsahota01-a11y/SuluCut">View on GitHub</a></div></div>
+    <div class="notes reveal" style="--d:.28s"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg><span>Free and open source</span></span><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>Uses your own AI key</span><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>Runs on your own computer</span></div>
   </div></div>
   <div class="reel">
-    <figure class="reveal" style="--d:.1s"><div class="phone"><video src="/brand/demo-bounce.mp4" poster="/brand/demo-bounce.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Bounce</b><br>captions</figcaption></figure>
-    <figure class="mid reveal" style="--d:.18s"><div class="phone"><video src="/brand/demo-hype.mp4" poster="/brand/demo-hype.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Hype</b><br>captions</figcaption></figure>
-    <figure class="reveal" style="--d:.26s"><div class="phone"><video src="/brand/demo-clean.mp4" poster="/brand/demo-clean.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Clean</b><br>captions</figcaption></figure>
+    <figure class="reveal" style="--d:.1s"><div class="phone"><video src="/brand/demo-bounce.mp4" poster="/brand/demo-bounce.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Bounce</b><br>caption style</figcaption></figure>
+    <figure class="mid reveal" style="--d:.18s"><div class="phone"><video src="/brand/demo-hype.mp4" poster="/brand/demo-hype.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Hype</b><br>caption style</figcaption></figure>
+    <figure class="reveal" style="--d:.26s"><div class="phone"><video src="/brand/demo-clean.mp4" poster="/brand/demo-clean.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Clean</b><br>caption style</figcaption></figure>
   </div>
-  <p class="reel-note">Examples of captions made by SuluCut. The clip maker has six looks to choose from.</p>
+  <p class="reel-note">The three caption styles, rendered by SuluCut itself.</p>
 </div>
 <div class="sized"><div class="plats">
-    <div><p>Opens</p><span>MP4</span><span>MOV</span><span>WebM</span><span>MKV</span></div>
-    <div><p>Ready for</p><span>YouTube Shorts</span><span>Instagram Reels</span><span>TikTok</span></div>
+    <div><p>Clips from</p><span>YouTube</span><span>Twitch</span><span>Kick</span><span>Your own video files</span></div>
+    <div><p>Posts straight to</p><span>YouTube Shorts</span><span>Instagram Reels</span></div>
   </div></div>
 
-<section class="open" id="free"><div class="wrap">
-  <p class="kicker reveal" style="color:var(--brand-deep)">Free</p>
-  <h2 class="reveal">Free to use. <span>It runs in your browser, on your own device.</span></h2>
-  <p class="sub reveal">There is nothing to install and no account to make. Your computer does the work, so your video never has to be uploaded.</p>
+<section class="open" id="open"><div class="wrap">
+  <p class="kicker reveal" style="color:var(--brand-deep)">Open source</p>
+  <h2 class="reveal">Free to use. <span>Runs on your own machine, with your own AI key.</span></h2>
+  <p class="sub reveal">SuluCut is free and open source. Install it on your computer or a server, add an API key for the AI you like, and every feature is yours: no plans, no seats and no limits.</p>
   <div class="trio reveal">
-    <div><b>Free<small>no account</small></b><span>Open the page and start.</span></div>
-    <div><b>No key<small>nothing to set up</small></b><span>The speech model downloads by itself the first time, about 80 MB.</span></div>
-    <div><b>Private<small>your videos</small></b><span>They are opened, listened to and exported on your device.</span></div>
+    <div><b>Free<small>and open source</small></b><span>Read the code, change it, host it yourself.</span></div>
+    <div><b>Your key<small>any AI you like</small></b><span>Gemini, OpenAI, Grok, Claude, OpenRouter, or a local model.</span></div>
+    <div><b>Your server<small>your data</small></b><span>Speech is transcribed on your own machine. Videos and clips stay there.</span></div>
   </div>
 </div></section>
 
 <section id="how"><div class="wrap">
   <p class="kicker reveal">How it works</p>
-  <h2 class="reveal">Three steps from a long video <span>to finished clips.</span></h2>
+  <h2 class="reveal">Three steps from a stream <span>to a folder of clips.</span></h2>
   <div class="steps">
     <div class="step reveal"><span class="no">01</span>
-      <div class="txt"><h3>Open a video</h3><p>Choose a video from your computer or phone. Pick how many clips you want, how long they should be, and any words to look for.</p></div>
+      <div class="txt"><h3>Paste a link, upload, or add a streamer</h3><p>Drop in a YouTube, Twitch or Kick link, or upload a video file. For live streams, add the streamer's channel once and SuluCut records when they go live. Pick a caption style and how long clips should be.</p></div>
       <div class="mock" aria-hidden="true"><div class="lab">Video to clips</div>
-        <div class="drop"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></svg> Open a video</div>
-        <div class="lab">Caption look</div>
+        <div class="field ph"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M165.66,90.34a8,8,0,0,1,0,11.32l-64,64a8,8,0,0,1-11.32-11.32l64-64A8,8,0,0,1,165.66,90.34ZM215.6,40.4a56,56,0,0,0-79.2,0L106.34,70.45a8,8,0,0,0,11.32,11.32l30.06-30a40,40,0,0,1,56.57,56.56l-30.07,30.06a8,8,0,0,0,11.31,11.32L215.6,119.6a56,56,0,0,0,0-79.2ZM138.34,174.22l-30.06,30.06a40,40,0,1,1-56.56-56.57l30.05-30.05a8,8,0,0,0-11.32-11.32L40.4,136.4a56,56,0,0,0,79.2,79.2l30.06-30.07a8,8,0,0,0-11.32-11.31Z"/></svg>Paste a YouTube, Twitch or Kick link</div>
+        <div class="drop"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></svg> Or upload your video</div>
+        <div class="lab">Caption style</div>
         <div class="chips"><span class="on">Bounce</span><span>Hype</span><span>Clean</span></div>
         <div class="go"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M157.73,113.13A8,8,0,0,1,159.82,102L227.48,55.7a8,8,0,0,1,9,13.21l-67.67,46.3a7.92,7.92,0,0,1-4.51,1.4A8,8,0,0,1,157.73,113.13Zm80.87,85.09a8,8,0,0,1-11.12,2.08L136,137.7,93.49,166.78a36,36,0,1,1-9-13.19L121.83,128,84.44,102.41a35.86,35.86,0,1,1,9-13.19l143,97.87A8,8,0,0,1,238.6,198.22ZM80,180a20,20,0,1,0-5.86,14.14A19.85,19.85,0,0,0,80,180ZM74.14,90.13a20,20,0,1,0-28.28,0A19.85,19.85,0,0,0,74.14,90.13Z"/></svg>Make clips</div></div></div>
     <div class="step reveal"><span class="no">02</span>
-      <div class="txt"><h3>SuluCut finds the moments</h3><p>A speech model writes down every word with its time, and SuluCut measures every jump in the sound. Loud moments, surprised words and "clip that" point to the best parts.</p></div>
+      <div class="txt"><h3>The AI finds the moments</h3><p>The whole recording is transcribed, the strongest moments are picked and scored, and each one is cut into a vertical clip with captions timed to the voice. A 15-minute video takes about two minutes. Long streams hand over their first clips after about two.</p></div>
       <div class="mock" aria-hidden="true"><div class="lab">Making your clips</div>
-        <div class="prog"><div style="--i:0"><i></i>Reading the sound</div><div style="--i:1"><i></i>Writing down the speech</div><div style="--i:2"><i></i>Finding the best moments</div><div style="--i:3"><i></i>Drawing the clips</div></div>
+        <div class="prog"><div style="--i:0"><i></i>Getting the audio</div><div style="--i:1"><i></i>Writing the transcript</div><div style="--i:2"><i></i>Finding the best moments</div><div style="--i:3"><i></i>Making the clips</div></div>
         <div class="meterbar"><i></i></div></div></div>
     <div class="step reveal"><span class="no">03</span>
-      <div class="txt"><h3>Edit, then download</h3><p>Move the start and end, fix any word, and change the heading, the caption look and the shape. Then export a finished 1080p MP4 with sound.</p></div>
+      <div class="txt"><h3>Download, post, or keep editing</h3><p>Every clip arrives captioned, scored, and with a hook, title, description and hashtags written for it. Trim it, change the style, download it, or queue it to post. Each video keeps its own set of clips to come back to.</p></div>
       <div class="mock result"><video src="/brand/demo-bounce.mp4" poster="/brand/demo-bounce.jpg" muted loop playsinline preload="none" class="lazyplay" aria-label="A clip made by SuluCut"></video>
-        <div class="acts"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg>Fix the words</span><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z"/></svg>Change the look</span><span class="pri"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg>Export MP4</span></div></div></div>
+        <div class="acts"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg>Download</span><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg>Copy post text</span><span class="pri"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z"/></svg>Post</span></div></div></div>
   </div>
 </div></section>
+
+<section id="look" style="padding-top:0"><div class="wrap"><p class="kicker reveal">The app</p><h2 class="reveal">Everything in one place, <span>on your own computer.</span></h2><img class="shot reveal" src="/img/home.jpg" width="1680" height="988" alt="The SuluCut home page: paste a link and press Make clips" loading="lazy"></div></section>
 
 <section id="features" style="padding-top:0"><div class="wrap">
   <p class="kicker reveal">Features</p>
   <h2 class="reveal">The parts of clipping <span>that eat your week.</span></h2>
   <div class="bento">
-    <div class="cell reveal"><div><h3>Every clip gets a score</h3><p>SuluCut looks at what was said and at how the sound jumps. Each clip gets a score out of 100, so you see the strongest ones first.</p></div>
-      <div class="art"><div class="flow"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,88h80v80H40Zm96-16V56h32V72Zm-16,0H88V56h32Zm0,112v16H88V184Zm16,0h32v16H136Zm0-16V88h80v80Zm80-96H184V56h32ZM72,56V72H40V56ZM40,184H72v16H40Zm176,16H184V184h32v16Z"/></svg>Words<small>reads what was said</small></span><b>+</b><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></svg>Sound<small>loud moments</small></span><b><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></b><span class="hot"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M157.73,113.13A8,8,0,0,1,159.82,102L227.48,55.7a8,8,0,0,1,9,13.21l-67.67,46.3a7.92,7.92,0,0,1-4.51,1.4A8,8,0,0,1,157.73,113.13Zm80.87,85.09a8,8,0,0,1-11.12,2.08L136,137.7,93.49,166.78a36,36,0,1,1-9-13.19L121.83,128,84.44,102.41a35.86,35.86,0,1,1,9-13.19l143,97.87A8,8,0,0,1,238.6,198.22ZM80,180a20,20,0,1,0-5.86,14.14A19.85,19.85,0,0,0,80,180ZM74.14,90.13a20,20,0,1,0-28.28,0A19.85,19.85,0,0,0,74.14,90.13Z"/></svg>Clip<small>score out of 100</small></span></div></div></div>
-    <div class="cell reveal" style="--d:.08s"><div><h3>Captions, word by word</h3><p>Every word lights up as it is said, with a hook line on top. Choose from six looks, fix any word, or move the captions.</p></div>
+    <div class="cell reveal"><div><h3>Scored by two separate judges</h3><p>One AI reads only what was said. Another sees only how loud the streamer got and how busy chat was. During a live stream, a clip is made when both agree, so you get moments, not filler.</p></div>
+      <div class="art"><div class="flow"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,88h80v80H40Zm96-16V56h32V72Zm-16,0H88V56h32Zm0,112v16H88V184Zm16,0h32v16H136Zm0-16V88h80v80Zm80-96H184V56h32ZM72,56V72H40V56ZM40,184H72v16H40Zm176,16H184V184h32v16Z"/></svg>Words judge<small>reads what was said</small></span><b>+</b><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></svg>Reaction judge<small>loudness and chat</small></span><b><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></b><span class="hot"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M157.73,113.13A8,8,0,0,1,159.82,102L227.48,55.7a8,8,0,0,1,9,13.21l-67.67,46.3a7.92,7.92,0,0,1-4.51,1.4A8,8,0,0,1,157.73,113.13Zm80.87,85.09a8,8,0,0,1-11.12,2.08L136,137.7,93.49,166.78a36,36,0,1,1-9-13.19L121.83,128,84.44,102.41a35.86,35.86,0,1,1,9-13.19l143,97.87A8,8,0,0,1,238.6,198.22ZM80,180a20,20,0,1,0-5.86,14.14A19.85,19.85,0,0,0,80,180ZM74.14,90.13a20,20,0,1,0-28.28,0A19.85,19.85,0,0,0,74.14,90.13Z"/></svg>Clip<small>when both agree</small></span></div></div></div>
+    <div class="cell reveal" style="--d:.08s"><div><h3>Captions, styled once</h3><p>Word-by-word captions are burned into every clip, with the key words highlighted and a hook line on top. Pick one of three styles per creator and every clip follows it.</p></div>
       <div class="art"><div class="caps"><img src="/brand/demo-bounce.jpg" alt="A clip with captions made by SuluCut" loading="lazy"><img src="/brand/demo-hype.jpg" alt="A clip with captions made by SuluCut" loading="lazy"><img src="/brand/demo-clean.jpg" alt="A clip with captions made by SuluCut" loading="lazy"></div></div></div>
-    <div class="cell reveal"><div><h3>The right shape for every app</h3><p>Choose 9:16, 1:1, 4:5 or 16:9. Show the whole picture with blurred edges, or fill the screen.</p></div>
-      <div class="art"><div class="liverow"><span class="livepill on"><i></i>Listening</span>Finds the loud moments in the sound</div><div class="eq"><i style="--i:0;--h:30%"></i><i style="--i:1;--h:67%"></i><i style="--i:2;--h:34%"></i><i style="--i:3;--h:71%"></i><i style="--i:4;--h:38%"></i><i style="--i:5;--h:75%"></i><i style="--i:6;--h:42%"></i><i style="--i:7;--h:79%"></i><i style="--i:8;--h:46%"></i><i style="--i:9;--h:83%"></i><i style="--i:10;--h:50%"></i><i style="--i:11;--h:87%"></i><i style="--i:12;--h:54%"></i><i style="--i:13;--h:91%"></i><i style="--i:14;--h:58%"></i><i style="--i:15;--h:95%"></i><i style="--i:16;--h:62%"></i><i style="--i:17;--h:99%"></i><i style="--i:18;--h:66%"></i><i style="--i:19;--h:33%"></i><i style="--i:20;--h:70%"></i><i style="--i:21;--h:37%"></i><i style="--i:22;--h:74%"></i><i style="--i:23;--h:41%"></i><i style="--i:24;--h:78%"></i><i style="--i:25;--h:45%"></i><i style="--i:26;--h:82%"></i><i style="--i:27;--h:49%"></i></div></div></div>
-    <div class="cell reveal" style="--d:.08s"><div><h3>Your video stays with you</h3><p>The video is not uploaded, and neither is the text. Your edits are kept in your browser, so you can open the same video again and carry on.</p></div>
-      <div class="art"><div class="ledger"><div style="--i:0"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,88h80v80H40Zm96-16V56h32V72Zm-16,0H88V56h32Zm0,112v16H88V184Zm16,0h32v16H136Zm0-16V88h80v80Zm80-96H184V56h32ZM72,56V72H40V56ZM40,184H72v16H40Zm176,16H184V184h32v16Z"/></svg>Opened on your device</span></div><div style="--i:1"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></svg>Listened to on your device</span></div><div style="--i:2"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128,88a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Zm73.71,7.14a80,80,0,0,1-14.08,22.2,8,8,0,0,1-11.92-10.67,63.95,63.95,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67,80.08,80.08,0,0,1,14.08,84.47ZM69,103.09a64,64,0,0,0,11.26,67.58,8,8,0,0,1-11.92,10.67,79.93,79.93,0,0,1,0-106.67A8,8,0,1,1,80.29,85.34,63.77,63.77,0,0,0,69,103.09ZM248,128a119.58,119.58,0,0,1-34.29,84,8,8,0,1,1-11.42-11.2,103.9,103.9,0,0,0,0-145.56A8,8,0,1,1,213.71,44,119.58,119.58,0,0,1,248,128ZM53.71,200.78A8,8,0,1,1,42.29,212a119.87,119.87,0,0,1,0-168,8,8,0,1,1,11.42,11.2,103.9,103.9,0,0,0,0,145.56Z"/></svg>Edited on your device</span></div><div style="--i:3"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></svg>Exported on your device</span></div></div></div></div>
+    <div class="cell reveal" id="live"><div><h3>Clips while they are still live</h3><p>Add a streamer's channel and SuluCut can start recording by itself when they go live. It keeps the last stretch of stream, checks it as often as every minute, and has clips ready before the stream ends.</p></div>
+      <div class="art"><div class="liverow"><span class="livepill"><i></i>Live</span>Records the stream and checks it as often as every minute</div><div class="eq"><i style="--i:0;--h:30%"></i><i style="--i:1;--h:67%"></i><i style="--i:2;--h:34%"></i><i style="--i:3;--h:71%"></i><i style="--i:4;--h:38%"></i><i style="--i:5;--h:75%"></i><i style="--i:6;--h:42%"></i><i style="--i:7;--h:79%"></i><i style="--i:8;--h:46%"></i><i style="--i:9;--h:83%"></i><i style="--i:10;--h:50%"></i><i style="--i:11;--h:87%"></i><i style="--i:12;--h:54%"></i><i style="--i:13;--h:91%"></i><i style="--i:14;--h:58%"></i><i style="--i:15;--h:95%"></i><i style="--i:16;--h:62%"></i><i style="--i:17;--h:99%"></i><i style="--i:18;--h:66%"></i><i style="--i:19;--h:33%"></i><i style="--i:20;--h:70%"></i><i style="--i:21;--h:37%"></i><i style="--i:22;--h:74%"></i><i style="--i:23;--h:41%"></i><i style="--i:24;--h:78%"></i><i style="--i:25;--h:45%"></i><i style="--i:26;--h:82%"></i><i style="--i:27;--h:49%"></i></div></div></div>
+    <div class="cell reveal" style="--d:.08s"><div><h3>Every AI call accounted for</h3><p>Each time the AI works it is listed under one of these, with the creator, the video and the tokens used, so you always know what your key is doing.</p></div>
+      <div class="art"><div class="ledger"><div style="--i:0"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,88h80v80H40Zm96-16V56h32V72Zm-16,0H88V56h32Zm0,112v16H88V184Zm16,0h32v16H136Zm0-16V88h80v80Zm80-96H184V56h32ZM72,56V72H40V56ZM40,184H72v16H40Zm176,16H184V184h32v16Z"/></svg>Video: finding clips</span></div><div style="--i:1"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></svg>Live: words judge</span></div><div style="--i:2"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128,88a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Zm73.71,7.14a80,80,0,0,1-14.08,22.2,8,8,0,0,1-11.92-10.67,63.95,63.95,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67,80.08,80.08,0,0,1,14.08,84.47ZM69,103.09a64,64,0,0,0,11.26,67.58,8,8,0,0,1-11.92,10.67,79.93,79.93,0,0,1,0-106.67A8,8,0,1,1,80.29,85.34,63.77,63.77,0,0,0,69,103.09ZM248,128a119.58,119.58,0,0,1-34.29,84,8,8,0,1,1-11.42-11.2,103.9,103.9,0,0,0,0-145.56A8,8,0,1,1,213.71,44,119.58,119.58,0,0,1,248,128ZM53.71,200.78A8,8,0,1,1,42.29,212a119.87,119.87,0,0,1,0-168,8,8,0,1,1,11.42,11.2,103.9,103.9,0,0,0,0,145.56Z"/></svg>Live: reaction judge</span></div><div style="--i:3"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></svg>Hand clip: title and hook</span></div></div></div></div>
   </div>
 </div></section>
 
@@ -379,34 +385,56 @@ header.nav nav a,header.nav .signin{white-space:nowrap}
   <div class="panel" id="panel" role="tabpanel"></div>
 </div></section>
 
+<section id="get" style="padding-top:0"><div class="wrap">
+  <p class="kicker reveal">Get SuluCut</p>
+  <h2 class="reveal">Install it once, <span>then just paste links.</span></h2>
+  <p class="sub reveal">SuluCut runs on your own computer, so your videos stay with you. You need an AI key, or a free model on your own machine.</p>
+  <div class="get">
+    <div class="cell reveal"><div><h3>Windows</h3></div><ol>
+      <li><b>Install Python and Git</b> in PowerShell, then close it and open it again.<div class="code"><pre>winget install -e --id Python.Python.3.12
+winget install -e --id Git.Git</pre><button type="button" data-copy>Copy</button></div></li>
+      <li><b>Download and set up SuluCut.</b><div class="code"><pre>git clone https://github.com/kanwarjotsahota01-a11y/SuluCut.git C:\SuluCut
+cd C:\SuluCut
+.\INSTALL-WINDOWS.bat</pre><button type="button" data-copy>Copy</button></div></li>
+      <li><b>Start it.</b> Next time, double-click this file.<div class="code"><pre>.\START-SULUCUT.bat</pre><button type="button" data-copy>Copy</button></div></li></ol></div>
+    <div class="cell reveal" style="--d:.08s"><div><h3>Mac and Linux</h3></div><ol>
+      <li><b>Install ffmpeg and Python 3.10 to 3.13.</b> On Linux, use your package manager.<div class="code"><pre>brew install ffmpeg python@3.12 git</pre><button type="button" data-copy>Copy</button></div></li>
+      <li><b>Download and set up SuluCut.</b><div class="code"><pre>git clone https://github.com/kanwarjotsahota01-a11y/SuluCut.git ~/sulucut
+cd ~/sulucut
+python3.12 tools/setup_sulucut.py</pre><button type="button" data-copy>Copy</button></div></li>
+      <li><b>Start it.</b><div class="code"><pre>.venv/bin/python -m studio.launch</pre><button type="button" data-copy>Copy</button></div></li></ol></div>
+  </div>
+  <p class="sub reveal">The first start downloads the speech model once (about 480 MB). Then open the AI page and add your key.</p>
+</div></section>
+
 <section id="faq" style="padding-top:0"><div class="wrap faqgrid">
-  <div class="reveal"><p class="kicker">FAQ</p><h2>Got any <span>questions left?</span></h2><p class="sub">The things people ask before they open their first video.</p></div>
+  <div class="reveal"><p class="kicker">FAQ</p><h2>Got any <span>questions left?</span></h2><p class="sub">The things people ask before they run their first stream through SuluCut.</p></div>
   <div class="reveal" style="--d:.08s">
-    <details open><summary>Do I need to download anything?</summary><p>No. SuluCut runs in your browser. The first time, it loads a speech model of about 80 MB by itself.</p></details>
-    <details><summary>Is it free?</summary><p>Yes. There is no account, no plan and no AI key.</p></details>
-    <details><summary>Which videos work best?</summary><p>Videos with people talking and reacting: stream recordings, gameplay with your voice, podcasts and interviews. The video needs sound, because SuluCut finds clips by listening.</p></details>
-    <details><summary>Can I paste a YouTube, Twitch or Kick link?</summary><p>Not in the online version. Open a video file from your device. Recording live streams and posting by itself are not in the online version either.</p></details>
-    <details><summary>Which browser should I use?</summary><p>A new Chrome or Edge on a computer works best. A long video on a phone can take a while.</p></details>
-    <details><summary>Can I change a clip afterwards?</summary><p>Yes. Move the start and end, fix the words, change the caption look and the shape, then export it again.</p></details>
-    <details><summary>Can I clip any streamer?</summary><p>Only clip videos you made, or have permission to use.</p></details>
+    <details open><summary>Is SuluCut free?</summary><p>Yes. SuluCut is free and open source. You run it on your own computer or server, and there are no plans or fees.</p></details>
+    <details><summary>Which AI does it use?</summary><p>Your own. Add an API key for Gemini, OpenAI, Grok, Claude or OpenRouter, or point it at a local model. Whatever the AI costs is between you and that provider.</p></details>
+    <details><summary>What happens without an AI key?</summary><p>SuluCut needs an AI to choose the moments and write the hooks and titles, so no clips are made until you add one. It can be a key from a service you like, or a free model running on your own computer.</p></details>
+    <details><summary>Which videos work best?</summary><p>Anything with people talking and reacting: live streams, gaming VODs, podcasts, interviews. Links can be from YouTube, Twitch or Kick, or you can upload a video file. Captions are written from English speech.</p></details>
+    <details><summary>How long are the clips, and what shape?</summary><p>Vertical 9:16, the shape Shorts, Reels and TikTok use. They run 15 to 60 seconds by default and you can set your own range. Choose a blurred fill, a zoomed frame or a centre crop.</p></details>
+    <details><summary>Can I change a clip afterwards?</summary><p>Yes. Open any clip to trim the start and end, rewrite the hook and title, or switch caption style and layout, then re-make it.</p></details>
+    <details><summary>Can I clip any streamer?</summary><p>SuluCut is a tool. You are responsible for having the right to clip and post a creator's content; most clipping programs ask you to follow the creator's own rules.</p></details>
   </div>
 </div></section>
 
 <section class="closing"><div class="wrap">
-  <h2 class="reveal">Your last video is a week of clips.</h2>
-  <p class="sub reveal">Open it and see what SuluCut finds. Free, online and private.</p>
-  <div class="reveal"><div class="cta2"><a class="btn primary" href="/app/">Make clips online <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a><a class="btn" href="#how">How it works</a></div></div>
+  <h2 class="reveal">Your last stream is a week of clips.</h2>
+  <p class="sub reveal">Install it, paste a link and see what the AI picks. Free and open source, on your own AI key.</p>
+  <div class="reveal"><div class="cta2"><a class="btn primary" href="#get"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg>Get SuluCut free</a><a class="btn" href="https://github.com/kanwarjotsahota01-a11y/SuluCut">View on GitHub</a></div></div>
 </div></section>
 </main>
 
 <footer class="site"><div class="fwrap">
   <div class="fgrid">
     <div class="fbrand"><a href="/" aria-label="SuluCut home"><img src="/brand/logo-light.svg" alt="SuluCut" width="114" height="30"></a>
-      <p>Turn long videos into captioned vertical clips, right in your browser.</p>
-      <a class="fcta" href="/app/">Make clips</a></div>
-    <div><h4>Product</h4><ul><li><a href="#how">How it works</a></li><li><a href="#features">Features</a></li><li><a href="#free">Free</a></li><li><a href="#faq">FAQ</a></li></ul></div>
-    <div><h4>Get started</h4><ul><li><a href="/app/">Make clips online</a></li><li><a href="/app/licences.txt">Licences</a></li></ul></div>
-    <div><h4>Project</h4><ul><li><a href="https://github.com/kanwarjotsahota01-a11y/SuluCut">GitHub</a></li><li><a href="https://github.com/kanwarjotsahota01-a11y/SuluCut/issues">Report a problem</a></li></ul></div>
+      <p>AI clipping for Twitch, Kick and YouTube streams. Captioned vertical clips while the stream is still live. Free and open source.</p>
+      <a class="fcta" href="#get">Get SuluCut</a></div>
+    <div><h4>Product</h4><ul><li><a href="/#how">How it works</a></li><li><a href="/#features">Features</a></li><li><a href="/#live">Live clipping</a></li><li><a href="/#open">Open source</a></li><li><a href="/#faq">FAQ</a></li></ul></div>
+    <div><h4>Get started</h4><ul><li><a href="#get">Install</a></li><li><a href="https://github.com/kanwarjotsahota01-a11y/SuluCut/archive/refs/heads/main.zip">Download ZIP</a></li><li><a href="https://github.com/kanwarjotsahota01-a11y/SuluCut#readme">Read the guide</a></li></ul></div>
+    <div><h4>Project</h4><ul><li><a href="https://github.com/kanwarjotsahota01-a11y/SuluCut">Source code</a></li><li><a href="https://github.com/kanwarjotsahota01-a11y/SuluCut/issues">Report a problem</a></li><li><a href="https://github.com/kanwarjotsahota01-a11y/SuluCut/blob/main/LICENSE">MIT licence</a></li></ul></div>
   </div>
   <div class="fbottom"><span>© <span class="fy"></span> SuluCut</span><span>Based on <a href="https://github.com/haziqahmedqasmi/peakcut" style="color:inherit">PeakCut</a>, used under the MIT licence.</span></div>
 </div></footer>
@@ -438,10 +466,11 @@ check();
 
 // who it's for
 const WHO = [
-  ["Streamers", "The best moment of a four-hour stream is somewhere in the recording. Finding it the next morning is the job nobody wants.", "Open the recording. The strongest moments come back cut, captioned and scored, ready for Shorts and Reels.", "Stream recordings", "Highlights ranked by score"],
-  ["Gamers", "You made the play of the week, and it is buried in an hour of gameplay.", "Add words to look for, such as boss or jump. SuluCut listens for the parts where you reacted.", "Gameplay with your voice", "Clips of your best reactions"],
-  ["Podcasters", "Ninety minutes recorded, two clips posted. The rest of the episode is never seen again.", "Each episode comes back as a set of captioned vertical clips, so choosing this week's posts takes minutes.", "Long episodes", "A scored set of clips"],
-  ["Creators", "You have the footage. You don't have the evening it takes to cut it.", "Open the video, keep the clips you like, fix a word or two and export.", "Talks and vlogs", "Finished MP4s"]];
+  ["Clippers", "A streamer is live for six hours and the campaign pays per view. The clip that wins is the one posted first.", "SuluCut records the stream, checks it as often as every minute and has captioned clips ready while the stream is still going. You pick, post and move to the next creator.", "Six-hour live streams", "Clips ready before it ends"],
+  ["Streamers", "The best moment of a four-hour stream is somewhere in the VOD. Finding it the next morning is the job nobody wants.", "Paste the link. The moments with the strongest hooks and reactions come back cut, captioned and ranked, ready for Shorts and Reels while the stream is still fresh.", "Multi-hour VODs", "Highlights ranked by score"],
+  ["Podcasters", "Ninety minutes recorded, two clips posted. The rest of the episode never leaves the feed it was published in.", "Every episode comes back as a set of captioned vertical clips, each scored, so the week's posts are chosen in a minute instead of an afternoon of scrubbing.", "60 to 120 minute episodes", "A scored set of clips per episode"],
+  ["Agencies", "Ten creators, ten streams a week, one editor. Clipping is what every client asks for and the thing that does not scale.", "Give each creator their own workspace with its own style and posting rules. One server looks after all of them.", "Client streams and recordings", "A workspace of clips per client"],
+  ["Marketing teams", "Webinars and product demos are recorded, filed and forgotten. Turning them into social content never makes it onto a sprint.", "The recording goes in the same afternoon and a set of captioned clips comes out, each with a title and description already written.", "Webinars and demos", "Social clips, the same afternoon"]];
 const tabs = document.getElementById("tabs"), panel = document.getElementById("panel");
 const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 function show(i) {
@@ -453,6 +482,10 @@ function show(i) {
 }
 tabs.addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) show(Number(b.dataset.i)); });
 show(0);
+document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText(b.previousElementSibling.textContent); b.textContent = "Copied"; } catch { b.textContent = "Press Ctrl+C"; getSelection().selectAllChildren(b.previousElementSibling); }
+  setTimeout(() => b.textContent = "Copy", 1600);
+});
 </script>
 </body>
 </html>
