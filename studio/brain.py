@@ -955,6 +955,65 @@ def _place(heard: list, local: list, s: float, e: float) -> list:
     return out
 
 
+def _sound_of(word: str) -> str:
+    """A word roughly as it sounds, so two spellings of it look alike: "cake" and केक, "bechare" and बेचारे."""
+    w = re.sub(r"[^a-z0-9]", "", roman.to_roman(word).lower())
+    for a, b in (("ph", "f"), ("ck", "k"), ("c", "k"), ("kh", "k"), ("q", "k"), ("w", "v"), ("z", "j"), ("ee", "i"), ("oo", "u"), ("aa", "a")):
+        w = w.replace(a, b)
+    return w
+
+
+def _by_sound(words: list, local: list) -> list:
+    """Hindi, Urdu or Punjabi captions (in Roman letters) put on the moments the speech model on this computer heard
+    each word. The AI writes the words better, but its times can be seconds off, most of all after laughter or a
+    pause; the speech model misspells, but its times come from the sound itself. The two are laid side by side in order
+    and matched by how the words sound. Too little in common: the words keep the times they have."""
+    near = [w for w in local if re.search(r"\w", w["w"])]
+    if len(words) < 3 or not near or sum(roman.needs_roman(w["w"]) for w in near) * 2 < len(near):
+        return words                                          # heard by another language's model: no use here
+    a, b = [_sound_of(w["w"]) for w in words], [_sound_of(w["w"]) for w in near]
+
+    def alike(x, y):
+        return difflib.SequenceMatcher(None, x, y, autojunk=False).ratio() - 0.55 if x and y else -1.0
+    best = [[0.0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(len(a) - 1, -1, -1):
+        for j in range(len(b) - 1, -1, -1):
+            best[i][j] = max(best[i + 1][j], best[i][j + 1], best[i + 1][j + 1] + alike(a[i], b[j]))
+    pairs, i, j = [], 0, 0
+    while i < len(a) and j < len(b):
+        if best[i][j] == best[i + 1][j]:
+            i += 1
+        elif best[i][j] == best[i][j + 1]:
+            j += 1
+        else:
+            pairs.append((i, j))
+            i, j = i + 1, j + 1
+    if len(pairs) < max(3, len(a) * 0.35):
+        return words
+    out = [dict(w) for w in words]
+    for i, j in pairs:
+        out[i].update(s=round(near[j]["s"], 2), e=round(near[j]["e"], 2))
+    for (i0, j0), (i1, j1) in zip([(-1, -1), *pairs], [*pairs, (len(a), len(b))]):      # words between two matched ones
+        n, left = i1 - i0 - 1, near[j0 + 1:j1]
+        if n <= 0:
+            continue
+        lo = out[i0]["e"] if i0 >= 0 else 0.0
+        hi = out[i1]["s"] if i1 < len(a) else None
+        if left:                                              # something was heard there too: on that
+            t0, t1 = max(lo, left[0]["s"]), left[-1]["e"] if hi is None else min(hi, left[-1]["e"])
+        elif hi is None:                                      # after the last one, going on
+            t0, t1 = lo, lo + 0.28 * n
+        else:                                                 # right before the next one, never stretched over a pause
+            t0, t1 = max(lo, hi - 0.28 * n), hi
+        step = max(0.05, (t1 - t0) / n)
+        for k in range(n):
+            out[i0 + 1 + k].update(s=round(t0 + k * step, 2), e=round(t0 + (k + 1) * step, 2))
+    for k in range(1, len(out)):                              # never backwards
+        out[k]["s"] = max(out[k]["s"], out[k - 1]["s"])
+        out[k]["e"] = max(out[k]["e"], round(out[k]["s"] + 0.05, 2))
+    return out
+
+
 FIX_HEARD = """You are proofreading the captions of one short video clip before they are burned into it.
 
 First read all of it as one passage, with the title and what was said just before, and work out what it is about,
@@ -1173,6 +1232,8 @@ def listen(audio: tuple, pcm, dur: float, a: float, b: float, min_len: int, max_
         except Exception:  # noqa: BLE001 - the local model's times, as before
             pass
     words = own or _place([w for w in words], timing, 0.0, dur)   # the whole sound, so any cut has its words
+    if lang.startswith(("hi", "ur", "pa")):
+        words = _by_sound(words, list(local))
     inside = [w for w in words if s - 0.4 <= w["s"] < e]
     if inside:                                        # never cut a word: the cut moves to the quiet just around it
         s = _quiet(pcm, s, max(0.0, min(s, inside[0]["s"]) - 0.35), min(inside[0]["s"], s + 0.15))

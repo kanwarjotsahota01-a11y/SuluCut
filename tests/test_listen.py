@@ -324,6 +324,20 @@ check("...and they are the best two", [render.split_hook(h)[1] != [] for h in se
 check("emoji pictures can come from a folder, named by their code points", (lambda: (setattr(config, "EMOJI_DIR", str(d)),
       (d / "1f62d.png").write_bytes(b"x"), render._emoji_file("\U0001F62D") == d / "1f62d.png")[-1])())
 
+# ---- Hindi captions sit on the moments the words are said (a real clip: after a long laugh they came 2 seconds early)
+_w = lambda text: [{"w": a_, "s": float(b_), "e": float(b_) + 0.25} for a_, b_ in (p.rsplit("@", 1) for p in text.split())]      # noqa: E731
+ai_said = _w("Oh@5.6 my@5.9 god@6.1 Idhar@6.6 ji@7.0 kat@7.3 gaya@7.5 cake@7.7 Uncle@8.0 ji@8.3 ka@8.6 cake@9.0 kat@9.2 gaya@9.4 "
+             "Bechare@9.7 birthday@10.1 ka@10.4 bura@10.7 laga@10.9 yaar@11.1 dil@11.4 se@11.8 lagta@12.1 hai@12.4 bhai@12.6")
+heard_here = _w("ओ@5.70 माय@5.84 गॉड@6.02 तझे@9.28 कट@9.52 गा@9.68 कक@9.88 अंकल@10.20 जी@10.46 का@10.58 कक@10.74 कट@10.96 ग@11.12 भ@11.26 "
+                "चारे@11.38 बढे@11.62 क@11.84 बर@12.10 लगा@12.30 दल@12.74 से@12.94 लगता@13.08 है@13.32 भायई@13.46")
+put = {f"{i}{w['w']}": w["s"] for i, w in enumerate(brain._by_sound(ai_said, heard_here))}
+want_at = {"0Oh": 5.70, "4ji": 9.39, "5kat": 9.52, "7cake": 9.88, "8Uncle": 10.20, "11cake": 10.74, "12kat": 10.96, "17bura": 12.10, "18laga": 12.30, "20dil": 12.74, "24bhai": 13.46}
+check("captions after a long laugh are on the words, not seconds early", {k_: put[k_] for k_, v_ in want_at.items() if abs(put[k_] - v_) > 0.25}, {})
+check("...and nothing is shown during the laugh", [k_ for k_, v_ in put.items() if 6.4 < v_ < 9.2], [])
+check("...every word is kept, in order", ([w["w"] for w in brain._by_sound(ai_said, heard_here)], list(put.values()) == sorted(put.values())), ([w["w"] for w in ai_said], True))
+check("heard by the English model (garbage for Hindi), or hardly anything in common: left alone",
+      (brain._by_sound(ai_said, _w("heavy@9 expectations@10 of@11")) is ai_said, brain._by_sound(ai_said, _w("नमस्ते@1 दुनिया@2 सुनो@3")) is ai_said), (True, True))
+
 # ---- every clip keeps its captions, in every language, on the exact moments they are said
 importlib.reload(brain)
 answer2 = {}
