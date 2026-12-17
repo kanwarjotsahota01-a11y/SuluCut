@@ -110,7 +110,7 @@ on_clip_ready: list = []   # callbacks (job, clip), run once when a clip first f
 
 DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
             "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
-            "lang": "en",        # lang: the language spoken
+            "lang": "auto",      # lang: the language spoken ("auto": found out by listening)
             "template": "", "cap_lang": "", "ask": "",   # ask: Tell AI. cap_lang: the captions' language ("" is the language spoken)
             "auto_count": False, "auto_len": False}      # left to the AI: how many clips, and how long each is
 AUTO_LEN = (10, 90)      # Length on Auto: each clip as long as its moment, inside these
@@ -153,7 +153,7 @@ def clean_options(options) -> dict:
         elif k == "layout":
             v = v if v in render.LAYOUTS else DEFAULTS["layout"]
         elif k == "lang":
-            v = v if fetch_model.known(v) else DEFAULTS["lang"]
+            v = fetch_model.choice(v, DEFAULTS["lang"])
         elif k == "template":
             v = str(v)[:12]                      # checked when the video is created (templates.pick)
         elif k == "ask":                         # Tell AI: what to look for in this video, in their own words
@@ -732,7 +732,51 @@ def _speech(job) -> str:
     if fetch_model.known(said) and (said == fetch_model.DEFAULT or fetch_model.ready(said)):
         return said
     lang = str((job.get("options") or {}).get("lang") or "").lower()
-    return lang if fetch_model.known(lang) else fetch_model.DEFAULT
+    lang = job.get("lang_found") if lang == fetch_model.AUTO else lang
+    return lang if fetch_model.known(lang) and (job.get("kind") != "live" or fetch_model.ready(lang)) else fetch_model.DEFAULT
+
+
+def may_fetch() -> bool:
+    """May this person have a speech model downloaded without asking first? On your own computer, yes. With accounts
+    on, it fills the disk everyone shares, so only an admin."""
+    if not config.ACCOUNTS:
+        return True
+    from . import auth
+    try:
+        return bool(auth.get_user(ctx.uid()).is_admin)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _get_model(job, lang: str):
+    """The speech model for this language, downloaded now if it isn't here, with how far it is on the video's card."""
+    if fetch_model.ready(lang) or transcribe.REMOTE:
+        return
+    if not may_fetch():
+        return fetch_model.ensure(lang, start=False)                    # waits for one on its way, else says what to do
+    while not fetch_model.ready(lang):
+        fetch_model.start(lang)
+        st = fetch_model.state[lang]
+        while st["doing"] and not fetch_model.ready(lang):
+            n = st["percent"]
+            _set(job, stage=f"Getting the {fetch_model.label(lang)} speech model (one time, {fetch_model.MODELS[lang][3]} MB): "
+                            + ("unpacking" if n >= 99 else f"{n}%"))
+            time.sleep(2)
+        if not fetch_model.ready(lang):
+            raise RuntimeError(f"SuluCut couldn't download its {fetch_model.label(lang)} speech model. Check the internet "
+                               f"connection and free disk space, then try again. What went wrong: {st['error'] or 'the download stopped'}")
+
+
+def _find_language(job, audio) -> str:
+    """Auto: listen to the video in several places, then get the model for the language heard."""
+    _set(job, stage="Finding out which language is spoken")
+    lang = transcribe.find_language(audio)
+    _get_model(job, lang)
+    if lang in ("hi", "ur", "sd"):
+        _set(job, stage="Finding out which language is spoken")
+        lang = transcribe.sure_of(audio, lang)
+    job["lang_found"] = lang
+    return lang
 
 
 def _cam_box(job, who, src):
@@ -1451,7 +1495,10 @@ def _run_job(job):
     else:
         _set(job, status="running", stage="Getting the audio", progress=0.03, error=None, clips=[], ai={}, done_blocks=0)
     speech = o.get("lang") if fetch_model.known(o.get("lang")) else fetch_model.DEFAULT   # the language spoken
-    if not forcing:
+    auto_lang = o.get("lang") == fetch_model.AUTO
+    if auto_lang and fetch_model.known(job.get("lang_found")):          # found before a restart, or on the first run
+        speech, auto_lang = job["lang_found"], False
+    if not forcing and not auto_lang:
         if speech == fetch_model.DEFAULT and not transcribe.model_ready() and not transcribe.REMOTE:
             _set(job, stage="Getting the speech model (one time, about 480 MB)")
             fetch_model.ensure()
@@ -1572,6 +1619,12 @@ def _run_job(job):
         if yt and not _covers(yt[0], lo / 16000, hi / 16000):
             yt = None
         job["transcript_from"] = "youtube" if yt else "own"
+    if auto_lang and not forcing:
+        if yt:                                       # YouTube already says which language it is
+            said = yt[1].lower().split("-")[0]
+            speech = said if fetch_model.known(said) else fetch_model.DEFAULT
+        else:
+            speech = _find_language(job, audio[lo:hi])
     # The language spoken decides the captions: YouTube's word for it when its transcript is used, else the choice
     # made. ("Clip anyway" keeps what the first run found.)
     if not forcing:

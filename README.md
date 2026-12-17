@@ -108,13 +108,27 @@ SULUCUT_AI_KEY=your-key-here
   tokens each video took.
 - Speech to text does not use the AI service. It runs on your own machine, so audio never leaves it.
 
-### Videos in Arabic
+### Videos in other languages
 
-SuluCut hears English by default. To clip videos in Arabic, add the Arabic speech model once in
-**Settings → Speech models** (about 107 MB), or choose **Arabic** under Options when adding a video and SuluCut
-offers to download it. Set a creator's language on their Setup page so their live recordings use it too.
-It understands Modern Standard Arabic and everyday dialects, and the AI turns English words said in between
-back into English. Captions on the clips are in English.
+**Spoken language** (under Options when adding a video, and on a streamer's Setup page) is on **Auto**: SuluCut
+listens to a few places in the video, finds out which language is spoken, and uses the right speech model. Or pick one
+of 64 languages yourself, such as English, Punjabi, Hindi, Urdu, Arabic, Spanish, French, Portuguese, German, Bengali,
+Tamil or Turkish. A live recording on Auto is heard as English until the language is clear (about half a minute of talking).
+
+English is always there. The others need their speech model once, and it is downloaded when the first video needs it:
+
+| Languages | Download |
+| --- | --- |
+| Punjabi, Hindi, Urdu and 35 more | 786 MB |
+| Spanish, French, German and 21 more European languages | 488 MB |
+| Arabic | 107 MB |
+
+To have them ready beforehand, use **Settings → Speech models**. The model for Punjabi, Hindi and Urdu uses about 2 GB
+of memory while it works, and is put away when it has been idle for a while.
+
+Captions of Punjabi, Hindi and Urdu videos are in Roman letters, the way people type them in chats ("yaar ye kya ho
+gaya"). Most languages written in Latin letters keep their own spelling, and the rest get English captions. Pick another
+**Caption language** to change that. Chinese, Japanese, Thai and Hebrew can't be picked yet.
 
 ## Settings
 
@@ -174,8 +188,9 @@ python -m studio.admin grant you@example.com
 | `deploy/`, `Dockerfile`, `docker-compose.yml` | One-server deployment with PostgreSQL and automatic HTTPS |
 
 Video work is done with `ffmpeg` and `yt-dlp`. Speech is transcribed with `sherpa-onnx` and NVIDIA's Parakeet
-model (English) and FastConformer Arabic model, both released by NVIDIA under the Creative Commons Attribution 4.0
-licence (CC-BY-4.0). The Arabic model was converted for sherpa-onnx with `tools/export_arabic_model.py`.
+models (English, and 24 more European languages) and FastConformer Arabic model, released by NVIDIA under the Creative
+Commons Attribution 4.0 licence (CC-BY-4.0). Punjabi, Hindi, Urdu and many others are heard with Meta's Omnilingual ASR
+(Apache 2.0), run with `onnxruntime`; OpenAI's Whisper tiny (MIT) tells which language is spoken. The Arabic model was converted for sherpa-onnx with `tools/export_arabic_model.py`.
 Data is kept per user: accounts in the database (SQLite on your own computer, PostgreSQL on a server), videos and
 clips in each user's own folder. [AGENTS.md](AGENTS.md) is a short map of the code for contributors and AI coding
 assistants.
@@ -252,4 +267,4 @@ by PeakCut.
 
 The code is under the [MIT licence](LICENSE). Caption fonts in `studio/fonts/` are under the SIL Open Font License or
 the Apache licence, and the emoji in `studio/emoji/` under the MIT licence; the licence texts are in the same folders.
-The speech models are NVIDIA's, under CC-BY-4.0.
+The speech models are NVIDIA's (CC-BY-4.0), Meta's (Apache 2.0) and OpenAI's (MIT).

@@ -31,6 +31,12 @@ COPIES = int(os.environ.get("SULUCUT_ASR_COPIES") or (1 if PROVIDER != "cpu" or 
 IDLE = int(os.environ.get("SULUCUT_ASR_IDLE_MINUTES", "15")) * 60      # a language unused this long is put away
 
 
+def _copies(lang: str) -> int:
+    """How many copies of a model may be loaded. The big one for many languages takes over a
+    gigabyte: one copy, with more cores of its own, which videos take turns on."""
+    return 1 if fetch_model.group(lang) == fetch_model.WORLD else COPIES
+
+
 class _Pool:
     """The copies of one language's model: the idle ones wait in `free`; `made` counts all of them."""
     def __init__(self):
@@ -44,10 +50,10 @@ _pools: dict = {}
 
 def _pool(lang: str) -> _Pool:
     """This language's copies, and a chance to put away other languages nobody has used for a while."""
-    now = time.time()
+    now, lang = time.time(), fetch_model.group(lang)              # languages that share a model share its copies
     with _lock:
         for other, p in list(_pools.items()):
-            if other not in (lang, fetch_model.DEFAULT) and now - p.used > IDLE and p.free.qsize() >= p.made:
+            if other not in (lang, fetch_model.group(fetch_model.DEFAULT)) and now - p.used > IDLE and p.free.qsize() >= p.made:
                 del _pools[other]
         p = _pools.get(lang)
         if p is None:
@@ -58,6 +64,7 @@ def _pool(lang: str) -> _Pool:
 
 def unload(lang: str) -> bool:
     """Forget a language's copies (before its model is deleted). False if one is in use right now."""
+    lang = fetch_model.group(lang)
     with _lock:
         p = _pools.get(lang)
         if p is not None:
@@ -167,12 +174,102 @@ def _load_sherpa():
                        "folder somewhere short, like C:\\sulucut, and start it again.") from first
 
 
+# ---------------------------------------------------------------- the model for many languages
+def _own(a: int, b: int, *more):
+    return lambda c: a <= ord(c) <= b or any(x <= ord(c) <= y for x, y in more)
+
+
+ALPHABETS = {"Guru": _own(0x0A00, 0x0A7F), "Deva": _own(0x0900, 0x097F), "Arab": _own(0x0600, 0x06FF, (0x0750, 0x077F), (0x200C, 0x200D)),
+             "Beng": _own(0x0980, 0x09FF), "Gujr": _own(0x0A80, 0x0AFF), "Taml": _own(0x0B80, 0x0BFF), "Telu": _own(0x0C00, 0x0C7F),
+             "Knda": _own(0x0C80, 0x0CFF), "Mlym": _own(0x0D00, 0x0D7F), "Hang": _own(0xAC00, 0xD7A3),
+             "Cyrl": _own(0x0400, 0x04FF), "Latn": _own(0x0000, 0x024F, (0x02BB, 0x02BC), (0x0300, 0x036F), (0x1E00, 0x1EFF))}
+
+
+class _World:
+    """Meta's Omnilingual model, which writes over a thousand languages letter by letter. It isn't told which language
+    it hears, so it changes alphabet mid-sentence (half a Hindi sentence comes out in Urdu letters). Here it is held to
+    the alphabet of the language chosen: only letters of that one can be picked, at every moment."""
+    STEP = 0.02                     # seconds between two of its answers
+
+    def __init__(self, d):
+        import onnxruntime as ort
+        o = ort.SessionOptions()
+        o.intra_op_num_threads = max(2, min(8, _CPUS - 2)) if PROVIDER == "cpu" else 1
+        o.enable_cpu_mem_arena = False        # every piece has another length: kept memory would only pile up
+        o.enable_mem_pattern = False
+        o.log_severity_level = 3
+        want = ["CUDAExecutionProvider"] if PROVIDER != "cpu" and "CUDAExecutionProvider" in ort.get_available_providers() else []
+        self.net = ort.InferenceSession(str(d / "model.int8.onnx"), o, providers=[*want, "CPUExecutionProvider"])
+        self.inp = self.net.get_inputs()[0].name
+        self.letters = []
+        for line in (d / "tokens.txt").read_text(encoding="utf-8").split("\n"):
+            t, _, n = line.rstrip("\r").rpartition(" ")
+            if n.isdigit():
+                self.letters.append(t or " ")
+        self.sets: dict = {}
+
+    def _allowed(self, alphabets: tuple) -> np.ndarray:
+        """The places of the letters of these alphabets in the model's answer, with digits, punctuation and the space."""
+        if alphabets not in self.sets:
+            import unicodedata
+            own, mark = [ALPHABETS[a] for a in alphabets], lambda c: unicodedata.category(c)[0] in "LM"      # noqa: E731
+            self.sets[alphabets] = np.array([i for i, t in enumerate(self.letters)
+                                             if i > 3 and all(any(o(c) for o in own) or not mark(c) for c in t)])
+        return self.sets[alphabets]
+
+    LEAD, TAIL, SOFT = 8000, 4800, 800        # samples: silence before and after each piece, and the fade at its ends
+
+    def answer(self, seg: np.ndarray) -> np.ndarray:
+        """What it hears, every STEP seconds. A piece that starts in the middle of a word makes it lose its way for
+        many seconds (measured: up to 9 letters in 10 missing), so every piece begins and ends in silence. The
+        answer starts where the piece does: the silence before it is cut off again."""
+        x = np.array(seg, dtype=np.float32)
+        n = min(self.SOFT, len(x) // 4)
+        if n:
+            x[:n] *= np.linspace(0, 1, n, dtype=np.float32)
+            x[-n:] *= np.linspace(1, 0, n, dtype=np.float32)
+        x = np.concatenate([np.zeros(self.LEAD, np.float32), x, np.zeros(self.TAIL, np.float32)])
+        x = (x - x.mean()) / np.sqrt(x.var() + 1e-5)
+        y = self.net.run(None, {self.inp: x[None]})[0][0]
+        skip = int(self.LEAD / 16000 / self.STEP)
+        return y[skip:skip + max(1, int(len(seg) / 16000 / self.STEP) + 1)]
+
+    def read(self, y: np.ndarray, lang: str = "") -> tuple:
+        """(letters, their seconds) from the model's answer. Without a language: whatever it thinks best."""
+        ways = fetch_model.alphabets(lang) if lang else ()
+        if not ways:
+            best = y.argmax(axis=1)
+        else:
+            # Whether something is said at a moment is decided by all the alphabets this language is written in
+            # together; which letter it is, by one of them. (Held to one alphabet for both, the moments where it leans
+            # to the other alphabet would come out empty, and letters would be missing from half the words.)
+            every = self._allowed(ways)
+            top = y[:, every].argmax(axis=1)
+            free = every[top]
+            talk = y[np.arange(len(y)), free] > y[:, 0]
+            one = ways[0]
+            if len(ways) > 1 and lang != "hi":        # Hindi always in its own; the others as it clearly writes them
+                said = "".join(self.letters[i] for i in free[talk])
+                n = {a: sum(map(ALPHABETS[a], said)) for a in ways}
+                most = max(ways, key=n.get)
+                one = most if n[most] > 1.5 * n[ways[0]] else ways[0]
+            own = self._allowed((one,))
+            best = np.where(talk, own[y[:, own].argmax(axis=1)], 0)
+        new = np.flatnonzero((best > 3) & (np.diff(best, prepend=-1) != 0))
+        return [self.letters[best[i]] for i in new], [round(float(i) * self.STEP, 2) for i in new]
+
+    def hear(self, seg: np.ndarray, lang: str) -> tuple:
+        return self.read(self.answer(seg), lang)
+
+
 def _new(lang: str = fetch_model.DEFAULT):
-    sherpa_onnx = _sherpa()
     # English is downloaded here, once, if it was never fetched. Other languages are only ever downloaded when
     # someone asks for them; here we only wait for a download already running.
     fetch_model.ensure(lang, start=lang == fetch_model.DEFAULT)
     d = fetch_model.folder(lang)
+    if fetch_model.group(lang) == fetch_model.WORLD:
+        return _World(d)
+    sherpa_onnx = _sherpa()
     return sherpa_onnx.OfflineRecognizer.from_transducer(
         **_model_files(d),
         tokens=str(d / "tokens.txt"),
@@ -194,7 +291,7 @@ def _take(lang: str = fetch_model.DEFAULT, wait: bool = True):
     except queue.Empty:
         pass
     with _lock:
-        make = p.made < COPIES
+        make = p.made < _copies(lang)
         if make:
             p.made += 1
     if make:
@@ -281,6 +378,8 @@ def decode_pieces(pieces: list, rec=None, lang: str = fetch_model.DEFAULT) -> li
     streams = []
     rec = rec or _take(lang)       # held only for these pieces, so videos transcribing at once take turns fairly
     try:
+        if isinstance(rec, _World):
+            return [rec.hear(seg, lang) for seg in pieces]
         for seg in pieces:
             st = rec.create_stream()
             st.accept_waveform(16000, seg)
@@ -318,6 +417,89 @@ def _decode_remote(pieces: list, lang: str = fetch_model.DEFAULT) -> list:
     if len(got) != len(pieces):
         raise ValueError("wrong number of pieces came back")
     return [(p["tokens"], p["timestamps"]) for p in got]
+
+
+# ---------------------------------------------------------------- which language is being spoken
+_ear = {"net": None}
+_ear_lock = threading.Lock()
+WINDOW = 20                          # seconds listened to at a time
+_SAME = {"nn": "no", "sa": "hi", "jw": "id", "su": "id", "tg": "fa", "tt": "ru", "ba": "ru", "lb": "de", "oc": "ca", "fo": "no"}
+_NOISE = ("la", "haw", "mi", "br", "ln", "sn", "bo", "yi", "cy", "yo", "ht", "tk", "mg")     # what it says of music and noise
+_INDIA = ("hi", "ur", "pa", "sd", "ne", "mr", "gu", "sa")                                    # close relatives, often mixed up
+
+
+def _window_lang(seg: np.ndarray) -> str:
+    """The language of up to 20 seconds of sound (two letters), or "" when nobody seems to talk."""
+    if len(seg) < 16000 * 2 or float(np.sqrt((seg ** 2).mean())) < 0.004:
+        return ""
+    with _ear_lock:
+        if _ear["net"] is None:
+            s, d = _sherpa(), fetch_model.folder(fetch_model.DETECT)
+            _ear["net"] = s.SpokenLanguageIdentification(s.SpokenLanguageIdentificationConfig(
+                whisper=s.SpokenLanguageIdentificationWhisperConfig(encoder=str(d / "tiny-encoder.int8.onnx"),
+                                                                    decoder=str(d / "tiny-decoder.int8.onnx")), num_threads=2))
+        st = _ear["net"].create_stream()
+        st.accept_waveform(16000, seg)
+        got = _ear["net"].compute(st)
+    got = _SAME.get(got, got)
+    return "" if got in _NOISE else got
+
+
+def vote(heard: list) -> str:
+    """One language out of what was heard in several places. "" when they don't agree on anything."""
+    import collections
+    heard = [h for h in heard if h]
+    if not heard:
+        return ""
+    of = collections.Counter("india" if h in _INDIA else h for h in heard).most_common(1)[0]
+    if of[1] * 2 < len(heard):
+        return ""
+    return collections.Counter(h for h in heard if h in _INDIA).most_common(1)[0][0] if of[0] == "india" else of[0]
+
+
+def can_detect() -> bool:
+    """The small model that tells languages apart, fetched the first time it is needed."""
+    if not fetch_model.ready(fetch_model.DETECT) and os.environ.get("SULUCUT_FETCH_MODEL", "1") != "0":
+        try:
+            fetch_model.ensure(fetch_model.DETECT)
+        except Exception:  # noqa: BLE001 - without it, English as always
+            pass
+    return fetch_model.ready(fetch_model.DETECT)
+
+
+def find_language(audio: np.ndarray, places: int = 9) -> str:
+    """The language spoken in a video: listened to in several places spread over it, so an English intro, a song or a
+    quiet stretch doesn't decide. English when it can't tell, or hears one there is no model for."""
+    if not can_detect():
+        return fetch_model.DEFAULT
+    n, w = len(audio), 16000 * WINDOW
+    starts = [0] if n <= w else np.linspace(0, n - w, min(places, max(2, n // w))).astype(int)
+    try:
+        got = vote([_window_lang(audio[a:a + w].astype(np.float32) / 32768.0) for a in starts])
+    except Exception:  # noqa: BLE001
+        got = ""
+    return got if fetch_model.known(got) else fetch_model.DEFAULT
+
+
+def sure_of(audio: np.ndarray, lang: str) -> str:
+    """Punjabi sounds like Hindi or Urdu to the small model. The big one knows better: left free, it writes Punjabi in
+    Punjabi letters, and never Hindi or Urdu in them. Asked only for those languages, once its model is here."""
+    if lang not in ("hi", "ur", "sd") or not fetch_model.ready(lang):
+        return lang
+    n, w, punjabi, all_ = len(audio), 16000 * 15, 0, 0
+    rec = _take(lang)
+    try:
+        for a in ([0] if n <= w else np.linspace(0, n - w, 6).astype(int)):
+            seg = audio[a:a + w].astype(np.float32) / 32768.0
+            if len(seg) < 16000 or float(np.sqrt((seg ** 2).mean())) < 0.004:
+                continue
+            said = [c for c in "".join(rec.read(rec.answer(seg))[0]) if any(ALPHABETS[k](c) for k in ("Guru", "Deva", "Arab"))]
+            if len(said) > 20:
+                all_ += 1
+                punjabi += sum(map(ALPHABETS["Guru"], said)) > len(said) * 0.25
+    finally:
+        _give_back(rec, lang)
+    return "pa" if punjabi and punjabi * 3 >= all_ else lang
 
 
 def transcribe(audio: np.ndarray, on_progress=None, lang: str = fetch_model.DEFAULT) -> list:
@@ -376,7 +558,7 @@ def transcribe(audio: np.ndarray, on_progress=None, lang: str = fetch_model.DEFA
 
     # Pieces are independent, so they go to every copy of the model that is free: a video alone on the server
     # uses all of it, and several videos share it piece by piece. The words come back in order.
-    workers = REMOTE_PARALLEL if remote else COPIES
+    workers = REMOTE_PARALLEL if remote else _copies(lang)
     if workers > 1 and len(groups) > 1:
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(min(workers, len(groups)), thread_name_prefix="asr") as ex:

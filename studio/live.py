@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from . import (adskip, ai, alerts, auth, brain, capture, config, creators, ctx, facecam, games, hashtags, jobs, load, media,
-               render, review, transcribe, usage)
+               render, review, transcribe, usage, roman)
 
 # ":username!user@host PRIVMSG #channel :the message"
 _NICK = re.compile(r"(?m)^:([A-Za-z0-9_]{2,25})!")
@@ -183,6 +183,7 @@ class Session:
         self.samples = 0              # total audio samples received
         self.db = []                  # loudness per second
         self.words = []
+        self.ear, self.ears = [], []  # Auto: sound not yet listened to for its language, and what was heard so far
         self.t_done = 0.0             # transcript is complete up to this second
         self.segments = []            # (path, start, end) on the session clock
         self.seg_clock = 0.0
@@ -729,6 +730,11 @@ class Session:
         if not hurry or n > SR * 24:
             # cut at the quietest moment between 2.5 and 4.5 s, so no word is split; the rest waits for the next pass
             _, cut = next(transcribe._chunks(audio, 2.5, 4.5))
+        if self.job.get("lang_auto"):
+            try:
+                self._which_language(audio[:cut])
+            except Exception:  # noqa: BLE001 - never in the way of the recording: heard as before
+                pass
         words = transcribe.transcribe(audio[:cut], lang=self.job.get("lang") or "en")
         off = base / SR
         for w in words:
@@ -741,6 +747,39 @@ class Session:
         self._triggers(words)
         (self.dir / "words.json").write_text(json.dumps(self.words), encoding="utf-8")
         return True
+
+    EARS = 6                     # how many stretches with talking in them settle the language
+
+    def _which_language(self, audio):
+        """A streamer on Auto: the first minutes are listened to for their language, 20 seconds at a time, so music or a
+        "starting soon" screen doesn't decide. Heard as English until then, and while another language's model is
+        still being downloaded."""
+        from . import fetch_model
+        self.ear.append(audio)
+        if sum(len(x) for x in self.ear) < transcribe.WINDOW * SR:
+            return
+        sound, self.ear = np.concatenate(self.ear), []
+        if not fetch_model.ready(fetch_model.DETECT):
+            if config.env("SULUCUT_FETCH_MODEL", "1") != "0":
+                fetch_model.start(fetch_model.DETECT)
+            return
+        if len(self.ears) < self.EARS:
+            got = transcribe._window_lang(sound.astype(np.float32) / 32768.0)
+            if not got:
+                return
+            self.ears.append(got)
+        lang = transcribe.vote(self.ears)
+        if not fetch_model.known(lang):
+            lang = fetch_model.DEFAULT
+        if fetch_model.ready(lang) or transcribe.REMOTE:
+            lang = transcribe.sure_of(sound, lang)
+            self.job["lang"] = lang
+            if len(self.ears) >= self.EARS:
+                self.job.pop("lang_auto", None)         # settled for the rest of the stream
+        elif jobs.may_fetch():
+            fetch_model.start(lang)                      # looked at again with the next 20 seconds
+        else:
+            self.job.pop("lang_auto", None)
 
     AUTO_BEFORE, AUTO_AFTER, AUTO_GAP = 30, 20, 60   # seconds of stream sent around a jump; least time between jumps
     FORCED_MIN = 60                                   # the lowest score a forced clip (none for a while) may have
@@ -1011,7 +1050,7 @@ class Session:
         if self.settings.get("live_review"):
             return
         for w in new_words or []:
-            if self.CLIP_WORDS.search(re.sub(r"[^a-z' ]", "", w["w"].lower())) and w["s"] - self.last_said > self.SAID_GAP \
+            if self.CLIP_WORDS.search(re.sub(r"[^a-z' ]", "", _said(w["w"]).lower())) and w["s"] - self.last_said > self.SAID_GAP \
                     and not self.said:
                 self.said = {"t": w["s"], "why": 'Someone said "clip"'}
                 self.last_said = w["s"]
@@ -1022,7 +1061,9 @@ class Session:
         for p in phrases:
             parts = [_plain(x) for x in p.split()]
             for i in range(len(key) - len(parts) + 1):
-                if key[i:i + len(parts)] == parts:
+                if key[i:i + len(parts)] == parts or (
+                        not new_words[i]["w"].isascii()
+                        and [_bones(_said(w["w"])) for w in new_words[i:i + len(parts)]] == [_bones(x) for x in p.split()]):
                     t = new_words[i]["s"]
                     if t - self.last_trigger > 45:
                         self.last_trigger = t
@@ -1412,6 +1453,17 @@ def _plain(word: str) -> str:
     return re.sub(r"[^\w']|_", "", transcribe.ARABIC_MARKS.sub("", word.lower()))
 
 
+def _said(word: str) -> str:
+    """English said in the middle of Hindi or Punjabi is written in their letters (क्लिप दैट): back in Roman ones."""
+    return word if word.isascii() else re.sub(r"\bkl?ip", "clip", roman.to_roman(word))
+
+
+def _bones(word: str) -> str:
+    """A word's consonants, with the ones that get mixed up between alphabets made the same: "that" and "dait" match."""
+    w = re.sub(r"[^a-z]", "", word.lower()).replace("ck", "k")
+    return re.sub(r"(.)\1+", r"\1", re.sub(r"[aeiouyh]", "", w).translate(str.maketrans("cqdzwb", "kktsvp")))
+
+
 def attach(job) -> bool:
     """After an app update: the recorder kept recording this stream. Rebuild the session from what is on disk (the
     saved position, the transcript, the audio not transcribed yet, the video pieces) and carry on from exactly
@@ -1507,6 +1559,7 @@ def start_session(creator: dict, url=None) -> dict:
         raise ValueError("This creator is already being recorded.")
     from . import fetch_model, tools
     lang = creator.get("lang") if fetch_model.known(creator.get("lang")) else fetch_model.DEFAULT
+    auto = not fetch_model.known(creator.get("lang"))          # Auto: English until it is clear (_which_language)
     if lang == fetch_model.DEFAULT and not transcribe.model_ready() and not transcribe.REMOTE:
         raise ValueError("Recording isn't possible on this server yet: its speech model is missing.")
     if not media.site_allowed(url):
@@ -1526,7 +1579,7 @@ def start_session(creator: dict, url=None) -> dict:
                          "yet. Add it in Settings → Speech models (an admin can do this), then start recording again.")
     job = jobs.create({"type": "live", "url": url, "name": f"{creator['name']} live"}, {}, enqueue=False,
                       creator=creator["id"], kind="live")
-    job.update(status="live", stage="Connecting to the stream", lang=lang)
+    job.update(status="live", stage="Connecting to the stream", lang=lang, **({"lang_auto": True} if auto else {}))
     jobs.save(job)
     Session(job, creator).start()
     return job

@@ -63,8 +63,8 @@ try:
 except brain.NoSpeech:
     check("an answer with no words means nobody talks in the clip", True)
 p = brain.LISTEN.format(dur=40, a=8, b=30, why="", cut=brain.CUT_FREE.format(mn=15, mx=60), title="", hook="", transcript="")
-check("the AI is told: speakers only, not the game; Spanish stays Spanish; Hindi and Urdu in Roman letters, never translated",
-      all(x in p for x in ("Leave out game sounds", "Spanish stays Spanish", "Hindi and Urdu are written in Roman letters", "never translated",
+check("the AI is told: speakers only, not the game; Spanish stays Spanish; Hindi, Urdu and Punjabi in Roman letters, never translated",
+      all(x in p for x in ("Leave out game sounds", "Spanish stays Spanish", "Hindi, Urdu and Punjabi are written in Roman letters", "never translated",
                            "in the WHOLE audio")))
 check("...and to hold the whole moment: listen past the end, never end before the payoff",
       all(x in p for x in ("Listen past the picked end", "never end before the payoff", "start later and drop setup")))

@@ -34,11 +34,45 @@ def has_hindi(text: str) -> bool:
     return bool(DEVANAGARI.search(text or ""))
 
 
+# Punjabi (Gurmukhi), Bengali, Gujarati, Tamil, Telugu, Kannada and Malayalam letters. Unicode lays these alphabets out
+# like Hindi's: the same sound sits at the same place in each, so they are read as Hindi letters and spelled from there.
+_LATIN_MORE = str.maketrans({"ə": "e", "Ə": "E", "ʻ": "'", "ʼ": "'"})       # Azerbaijani, Uzbek: the way they are typed in chats
+INDIAN = re.compile(r"[\u0980-\u0B7F\u0B80-\u0D7F]+")
+_INDIAN_OWN = {"ੰ": "ं", "ਂ": "ं", "ੲ": "इ", "ੳ": "उ", "ੴ": "ik onkar", "ੜ": "ड़", "ਲ਼": "ळ", "ਸ਼": "श", "ৎ": "त्", "ৰ": "र", "ৱ": "व",
+               "ൻ": "न्", "ർ": "र्", "ൽ": "ल्", "ൾ": "ळ्", "ൺ": "ण्", "ൿ": "क्", "ഴ": "ळ", "ழ": "ळ", "ற": "र", "ன": "न", "ഩ": "न",
+               "റ": "र", "ఱ": "र", "ಱ": "र", "ொ": "ो", "ெ": "े", "ొ": "ो", "ె": "े", "ೊ": "ो", "ೆ": "े", "ൊ": "ो", "െ": "े",
+               "எ": "ए", "ஒ": "ओ", "ఎ": "ए", "ఒ": "ओ", "ಎ": "ए", "ಒ": "ओ", "എ": "ए", "ഒ": "ओ"}
+_PA_WORDS = {"ਕੀ": "ki", "ਹੈ": "hai", "ਹਾਂ": "haan", "ਨਹੀਂ": "nahi", "ਮੈਂ": "main", "ਤੇ": "te", "ਦਾ": "da", "ਦੀ": "di", "ਦੇ": "de", "ਨੂੰ": "nu",
+             "ਨੇ": "ne", "ਇਹ": "eh", "ਉਹ": "oh", "ਇੱਕ": "ikk", "ਇਕ": "ik", "ਵਿੱਚ": "vich", "ਵਿਚ": "vich", "ਅਤੇ": "ate", "ਜੀ": "ji", "ਤੂੰ": "tu",
+             "ਤੁਸੀਂ": "tusi", "ਅਸੀਂ": "asi", "ਸਾਨੂੰ": "sanu", "ਤੁਹਾਨੂੰ": "tuhanu", "ਮੈਨੂੰ": "mainu", "ਤੈਨੂੰ": "tainu", "ਉਹਨੂੰ": "ohnu", "ਉਸਨੂੰ": "usnu",
+             "ਬਹੁਤ": "bahut", "ਅੱਜ": "ajj", "ਅਜ": "ajj", "ਗਿਆ": "gaya", "ਗਈ": "gayi", "ਪਿੱਛੋਂ": "pichhon", "ਕਿਉਂ": "kyun", "ਕਿਵੇਂ": "kiven",
+             "ਚੰਗਾ": "changa", "ਚੰਗੀ": "changi", "ਸਤ": "sat", "ਸ੍ਰੀ": "sri", "ਅਕਾਲ": "akal", "ਯਾਰ": "yaar", "ਭਰਾ": "bhra", "ਹੋ": "ho"}
+
+
+def _indian(run: str) -> str:
+    if run in _PA_WORDS:
+        return _PA_WORDS[run]
+    run = run.replace("ਸ\u0A3C", "ਸ਼").replace("ਲ\u0A3C", "ਲ਼")
+    out, double = [], False
+    for ch in run:
+        if ch == "ੱ":                       # addak: the next letter is said twice
+            double = True
+            continue
+        at = (ord(ch) - 0x0900) % 0x80
+        dev = _INDIAN_OWN.get(ch) or (chr(0x0966 + at - 0x66) if 0x66 <= at <= 0x6F else chr(0x0900 + at) if at < 0x64 else "")
+        if double and dev and dev[0] in _CONS:
+            dev = dev[0] + _VIRAMA + dev
+        double = False
+        out.append(dev)
+    return _word("".join(out))
+
+
 def needs_roman(text: str) -> bool:
     """Is this in a script that captions should show in Roman letters instead (Hindi, Urdu, Arabic, Russian-style,
     Greek or Korean letters)?"""
     text = text or ""
-    return bool(DEVANAGARI.search(text) or OTHER_SCRIPT.search(text) or MORE_SCRIPTS.search(text))
+    return bool(DEVANAGARI.search(text) or OTHER_SCRIPT.search(text) or INDIAN.search(text) or MORE_SCRIPTS.search(text)
+                or any(ch in text for ch in "əƏʻʼ"))
 
 
 def drawable(text: str) -> bool:
@@ -162,7 +196,11 @@ _UR_WORDS = {"ہے": "hai", "ہیں": "hain", "ہوں": "hoon", "ہو": "ho", "�
 _UR_CONS = {"ب": "b", "پ": "p", "ت": "t", "ٹ": "t", "ث": "s", "ج": "j", "چ": "ch", "ح": "h", "خ": "kh", "د": "d",
             "ڈ": "d", "ذ": "z", "ر": "r", "ڑ": "r", "ز": "z", "ژ": "zh", "س": "s", "ش": "sh", "ص": "s", "ض": "z",
             "ط": "t", "ظ": "z", "غ": "gh", "ف": "f", "ق": "q", "ک": "k", "ك": "k", "گ": "g", "ل": "l", "م": "m",
-            "ن": "n", "ہ": "h", "ه": "h", "ة": "a", "ھ": "h"}
+            "ن": "n", "ہ": "h", "ه": "h", "ة": "a", "ھ": "h",
+            # letters only Sindhi and Pashto have
+            "ٻ": "b", "ڀ": "bh", "ٺ": "th", "ٽ": "t", "ٿ": "th", "ڄ": "j", "ڃ": "ny", "ڇ": "chh", "ڊ": "d", "ڌ": "dh",
+            "ڍ": "dh", "ڏ": "d", "ڙ": "r", "ڦ": "ph", "ڪ": "k", "ڳ": "g", "ڱ": "ng", "ڻ": "n", "ټ": "t", "ډ": "d",
+            "ړ": "r", "ږ": "g", "ښ": "kh", "ڼ": "n", "ځ": "z", "څ": "ts", "ګ": "g", "ې": "e", "ۍ": "ai", "ۀ": "a"}
 _UR_MARKS = {"َ": "a", "ِ": "i", "ُ": "u", "ّ": "", "ْ": "", "ً": "an", "ٰ": "a"}
 _UR_DIGITS = {**{chr(0x06F0 + i): str(i) for i in range(10)}, **{chr(0x0660 + i): str(i) for i in range(10)}}
 _AR_PUNCT = {"،": ",", "؟": "?", "؛": ";", "٪": "%"}    # Arabic commas and question marks: the caption fonts lack them
@@ -243,10 +281,12 @@ _URDU_RUN = r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]+"
 
 
 def to_roman(text: str) -> str:
-    """Every Hindi and Urdu word in the text spelled in Roman letters. Anything else is left exactly as it is."""
-    text = text or ""
+    """Every Hindi, Urdu and Punjabi word in the text spelled in Roman letters. Anything else is left exactly as it is."""
+    text = (text or "").translate(_LATIN_MORE)
     if DEVANAGARI.search(text):
         text = re.sub(_HINDI_RUN, lambda m: _word(m.group(0)), text)
+    if INDIAN.search(text):
+        text = INDIAN.sub(lambda m: _indian(m.group(0)), text)
     if OTHER_SCRIPT.search(text):
         text = text.replace("،", ",").replace("؟", "?").replace("۔", ".")
         text = re.sub(_URDU_RUN, lambda m: _urdu_word(m.group(0)), text)

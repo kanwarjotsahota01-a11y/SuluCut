@@ -26,6 +26,8 @@ jobs:
         run: |
           python tests/test_updates.py
           python tests/test_update_now.py
+          python tests/test_speech.py
+          python tests/test_roman.py
           python tests/test_local.py
           python tests/test_app_icon.py
           python tests/test_captions.py

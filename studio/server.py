@@ -99,7 +99,7 @@ def _startup():
         print("\n  " + _tools.HELP + "\n", flush=True)
     if not transcribe.REMOTE and config.env("SULUCUT_FETCH_MODEL", "1") != "0":     # the speech model: fetched now, in the background, if it was never downloaded
         from . import fetch_model
-        threading.Thread(target=lambda: _quiet(fetch_model.ensure), daemon=True).start()
+        threading.Thread(target=lambda: (_quiet(fetch_model.ensure), _quiet(lambda: fetch_model.ensure(fetch_model.DETECT))), daemon=True).start()
     jobs.start()
     live.start()
     posting.start()
@@ -781,7 +781,10 @@ def status(request: Request):
 def _speech_brief() -> dict:
     """Which spoken languages can be transcribed here: for the language choice when adding a video."""
     from . import fetch_model
-    return {k: {"label": m[0], "size_mb": m[3], "state": fetch_model.status(k)} for k, m in fetch_model.MODELS.items()}
+    state = {g[0]: fetch_model.status(g[0]) for g in fetch_model.groups()}             # one look at the disk per model
+    first = {k: g[0] for g in fetch_model.groups() for k in g}
+    return {k: {"label": m[0], "native": fetch_model.NATIVE.get(k, ""), "size_mb": m[3], "state": state[first[k]]}
+            for k, m in fetch_model.MODELS.items()}
 
 
 def _ask_rating() -> bool:
@@ -2356,9 +2359,13 @@ def _speech_lang(lang: str) -> str:
 def speech_list(request: Request):
     _admin(request)
     from . import fetch_model
-    return {"models": [{"lang": k, "label": m[0], "size_mb": m[3], "credit": m[4], "state": fetch_model.status(k),
-                        "percent": fetch_model.state[k]["percent"], "error": fetch_model.state[k]["error"],
-                        "default": k == fetch_model.DEFAULT} for k, m in fetch_model.MODELS.items()]}
+    rows = []
+    for langs in fetch_model.groups():              # one row per model: languages that share one are added together
+        k, m = langs[0], fetch_model.MODELS[langs[0]]
+        rows.append({"lang": k, "label": m[0], "langs": [fetch_model.label(x) for x in langs], "size_mb": m[3], "credit": m[4],
+                     "state": fetch_model.status(k), "percent": fetch_model.state[k]["percent"],
+                     "error": fetch_model.state[k]["error"], "default": k == fetch_model.DEFAULT})
+    return {"models": rows}
 
 
 @app.post("/api/speech/{lang}")

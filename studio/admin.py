@@ -98,7 +98,8 @@ def overview() -> dict:
                    "working": sum(1 for j in all_jobs if j["status"] in ("queued", "running"))},
         "daily": list(daily.values()), "by_purpose": by_purpose, "log": log, "now": now_box,
         "server": {"speech_model": transcribe.model_ready(),
-                   "speech_more": {m[0]: fetch_model.ready(k) for k, m in fetch_model.MODELS.items() if k != fetch_model.DEFAULT},
+                   "speech_more": {fetch_model.label(g[0]) + (f" +{len(g) - 1}" if len(g) > 1 else ""): fetch_model.ready(g[0])
+                                   for g in fetch_model.groups() if g[0] != fetch_model.DEFAULT},
                    "ai_key": ai.ready(), "ai_provider": ai.label(),
                    "ai_model": (ai.models() or [""])[0], "google": auth.google_ready(), "mail": mailer.ready(),
                    "free_gb": round(shutil.disk_usage(config.DATA_DIR).free / 1e9, 1),
