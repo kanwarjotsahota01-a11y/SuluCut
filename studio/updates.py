@@ -11,7 +11,9 @@ sent. The owner sees a notice in the dashboard within a minute or two, with no r
     SULUCUT_UPDATE_CHECK=0  never look
 
 The owner can also update from the dashboard (**Update now**), or switch on **Update automatically** (off by default).
-Updating is `git pull`, then the requirements if they changed, then SuluCut starts itself again. Videos being made are
+Updating is `git pull`, then the requirements if they changed, then SuluCut starts itself again. A copy installed from
+the .exe or the ZIP has no git: it downloads GitHub's ZIP of the newest commit and swaps the files in instead (never
+your videos, clips, keys or settings). Videos being made are
 no reason to wait: they carry on after the restart. A live recording is: the owner can wait for it, or update now (the
 recording pauses for a moment, then carries on). An automatic update waits until nothing at all is running. If the new
 version can't start, the old one is put back."""
@@ -41,8 +43,23 @@ _lock = threading.Lock()
 _started = False
 
 
+BUILD_FILE = "sulucut-build.json"
+
+
 def current() -> str:
-    """The commit this folder is on now, or "" when it was not installed with git (a downloaded zip, for example)."""
+    """The commit this folder is on now: from .git, or for the .exe and the ZIP from sulucut-build.json. "" if unknown."""
+    if (config.ROOT / ".git").exists():
+        return _from_git()
+    c = str(config.build_info(config.ROOT).get("commit") or "")
+    return c if re.fullmatch(r"[0-9a-f]{40}", c) else ""
+
+
+def _no_git() -> bool:
+    """Installed from the .exe or the ZIP: updated by downloading the new files from GitHub, no git needed."""
+    return not (config.ROOT / ".git").exists() and bool(current())
+
+
+def _from_git() -> str:
     g = config.ROOT / ".git"
     try:
         if g.is_file():                      # a worktree or submodule: .git points somewhere else
@@ -223,6 +240,10 @@ def can_install():
         return False, "Update checks are switched off on this copy."
     if Path("/.dockerenv").exists():
         return False, "This copy runs in Docker. Update it with: git pull && docker compose up -d --build"
+    if _no_git():
+        if not os.access(config.ROOT, os.W_OK):
+            return False, "SuluCut can't write to its own folder, so it can't update itself. Install it in a folder like C:\\SuluCut."
+        return True, ""
     if not current() or not shutil.which("git"):
         return False, "This copy wasn't installed with git, so it can't update itself. Download the new version from GitHub."
     try:
@@ -257,6 +278,8 @@ def _starts_ok():
 
 def _download():
     """Fetch the new version and what it needs. Puts the old one back if anything fails. True when something changed."""
+    if _no_git():
+        return _download_files()
     old = _git("rev-parse", "HEAD", timeout=30)
     _inst["doing"] = "Downloading the new version"
     _git("pull", "--ff-only", "--quiet")
@@ -275,6 +298,150 @@ def _download():
     except Exception:
         _git("reset", "--keep", old)                # back to the version that works; keeps anything changed by hand
         raise
+    return True
+
+
+# ---- updating a copy installed from the .exe or the ZIP (no git): the new files come straight from GitHub
+KEEP = ("data/", ".venv/", "venv/", ".git/", ".env", "storage.json", BUILD_FILE)   # never touched: your work and keys
+
+
+def _yours(rel: str) -> bool:
+    return any(rel == k or rel.startswith(k) for k in KEEP) or rel.startswith(".env.") and rel != ".env.example"
+
+
+def _safe_rel(name: str) -> str:
+    """A file's place inside SuluCut's folder, from a name in GitHub's ZIP ("SuluCut-<commit>/studio/x.py"). "" for
+    anything that isn't a plain file inside the folder."""
+    parts = name.replace("\\", "/").split("/")[1:]
+    if not parts or not parts[-1] or any(p in ("", ".", "..") or ":" in p for p in parts):
+        return ""
+    return "/".join(parts)
+
+
+def _fix_ends(rel: str, data: bytes) -> bytes:
+    """Windows runs .bat files with Windows line endings; Mac and Linux scripts need plain ones."""
+    low = rel.lower()
+    if low.endswith(".bat"):
+        return data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    if low.endswith((".sh", ".command")):
+        return data.replace(b"\r\n", b"\n")
+    return data
+
+
+def _unpack(zpath: Path, into: Path) -> dict:
+    """GitHub's ZIP of one commit, unpacked into `into`. {place in SuluCut's folder: unpacked file}."""
+    import zipfile
+    got = {}
+    with zipfile.ZipFile(zpath) as z:
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            rel = _safe_rel(info.filename)
+            if not rel or _yours(rel):
+                continue
+            out = into / rel
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(_fix_ends(rel, z.read(info)))
+            got[rel] = out
+    return got
+
+
+def _same(a: Path, b: Path) -> bool:
+    try:
+        return a.stat().st_size == b.stat().st_size and a.read_bytes() == b.read_bytes()
+    except OSError:
+        return False
+
+
+def _put_in_place(new: dict, backup: Path, commit: str, old_files: list) -> list:
+    """Swap the new files in, keeping each replaced one in `backup`. Files the new version no longer has are moved
+    out too. Returns what was done, so _put_back can undo it."""
+    root, done = config.ROOT, []
+    gone = [r for r in old_files if isinstance(r, str) and _safe_rel("x/" + r) == r and not _yours(r) and r not in new]
+    for rel in [BUILD_FILE, *sorted(new), *gone]:
+        here = root / rel
+        if rel in new and _same(here, new[rel]):
+            continue
+        had = here.is_file()
+        if had:
+            keep = backup / rel
+            keep.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(here, keep)
+        done.append((rel, had))
+        if rel == BUILD_FILE:
+            continue                                # written last, once every file is in place
+        if rel in new:
+            here.parent.mkdir(parents=True, exist_ok=True)
+            tmp = here.with_name(here.name + ".sulucut-new")
+            shutil.copyfile(new[rel], tmp)
+            if os.name != "nt" and rel.endswith((".sh", ".command")):
+                os.chmod(tmp, 0o755)
+            os.replace(tmp, here)
+        else:
+            here.unlink(missing_ok=True)
+    info = {**config.build_info(root), "repo": REPO, "commit": commit, "files": sorted(new)}
+    (root / BUILD_FILE).write_text(json.dumps(info, indent=1), encoding="utf-8")
+    return done
+
+
+def _put_back(done: list, backup: Path):
+    for rel, had in reversed(done):
+        here = config.ROOT / rel
+        try:
+            if had:
+                here.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(backup / rel, here)
+            else:
+                here.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def _download_files():
+    """The update for a copy without git: GitHub's ZIP of the newest commit, swapped in file by file. Your videos,
+    clips, keys and settings are never touched. If anything fails, the files you had are put back."""
+    old = current()
+    _inst["doing"] = "Downloading the new version"
+    top = newest()
+    if not top:
+        raise RuntimeError("GitHub didn't answer. Check the internet connection and try again.")
+    if top == old:
+        return old != RUNNING                       # already in place earlier: only a restart is left
+    work = config.DATA_DIR / "update-download"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    try:
+        zpath = work / "new.zip"
+        with httpx.stream("GET", f"https://codeload.github.com/{REPO}/zip/{top}", headers=UA, timeout=120,
+                          follow_redirects=True) as r:
+            if r.status_code != 200:
+                raise RuntimeError(f"GitHub didn't send the new version (it said {r.status_code}). Try again in a minute.")
+            with open(zpath, "wb") as f:
+                for part in r.iter_bytes(1 << 20):
+                    f.write(part)
+        try:
+            new = _unpack(zpath, work / "new")
+        except Exception as e:  # noqa: BLE001 - a broken download
+            raise RuntimeError("The download from GitHub was broken. Try again.") from e
+        if "studio/server.py" not in new or "requirements.txt" not in new:
+            raise RuntimeError("The download from GitHub was incomplete, so nothing was changed. Try again.")
+        reqs_changed = not _same(config.ROOT / "requirements.txt", new["requirements.txt"])
+        _inst["doing"] = "Installing the new version"
+        done = _put_in_place(new, work / "old", top, list(config.build_info(config.ROOT).get("files") or []))
+        try:
+            if reqs_changed:
+                _inst["doing"] = "Installing what it needs"
+                r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-r", "requirements.txt"],
+                                   cwd=config.ROOT, capture_output=True, text=True, timeout=1800)
+                if r.returncode != 0:
+                    raise RuntimeError("Installing the requirements failed: " + (r.stderr or "").strip()[-200:])
+            _inst["doing"] = "Checking the new version"
+            _starts_ok()
+        except Exception:
+            _put_back(done, work / "old")           # back to the version that works
+            raise
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     return True
 
 
@@ -324,7 +491,7 @@ def install(gentle: bool = False):
         ok, why = can_install()
         if not ok:
             raise RuntimeError(why)
-        if not _clear(gentle):
+        if not _clear(gentle) and not _no_git():
             try:
                 _git("fetch", "--quiet")
             except (RuntimeError, OSError, subprocess.SubprocessError):

@@ -33,3 +33,4 @@ venv/
 # ---- downloads made by packaging/build.sh
 build/
 dist/
+sulucut-build.json

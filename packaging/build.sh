@@ -34,6 +34,20 @@ for f in pathlib.Path(sys.argv[1]).rglob("*"):
         b = f.read_bytes().replace(b"\r\n", b"\n")
         f.write_bytes(b.replace(b"\n", b"\r\n") if f.suffix.lower() == ".bat" else b)
 PY
+# which repository and commit this was made from, so the installed copy can update itself without git
+python3 - "$STAGE" "$VERSION" <<'PY'
+import json, os, pathlib, re, subprocess, sys
+stage, version = pathlib.Path(sys.argv[1]), sys.argv[2]
+sys.path.insert(0, ".")
+repo = os.environ.get("GITHUB_REPOSITORY", "")
+if not re.fullmatch(r"[\w.\-]+/[\w.\-]+", repo):
+    from studio.config import github_repo
+    repo = github_repo(pathlib.Path("."))
+commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+files = sorted(p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file())
+(stage / "sulucut-build.json").write_text(json.dumps({"repo": repo, "commit": commit, "version": version, "files": files}, indent=1))
+print("   made from", repo or "(no GitHub repository: it won't update itself)", commit[:7])
+PY
 chmod +x "$STAGE"/*.sh "$STAGE"/*.command 2>/dev/null || true
 
 echo "  Making the ZIP"

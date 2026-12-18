@@ -201,7 +201,23 @@ def github_repo(root: Path = ROOT) -> str:
 
 # The links along the top of the dashboard: the project's code, and a support page if you have one. Feedback opens an
 # issue on your repository. They are worked out from where this copy was cloned; set any to your own page in .env.
-REPO = github_repo()                 # "you/SuluCut", read from where this folder was cloned; "" for a downloaded zip
+def build_info(root: Path = ROOT) -> dict:
+    """What the downloads (the .exe and the ZIP) write into sulucut-build.json: which repository and commit they were
+    made from, so a copy installed without git can still tell its version and update itself. {} for a git copy."""
+    try:
+        d = json.loads((root / "sulucut-build.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _built_repo() -> str:
+    r = str(build_info().get("repo") or "")
+    return r if re.fullmatch(r"[\w.\-]+/[\w.\-]+", r) else ""
+
+
+# "you/SuluCut", read from where this folder was cloned, or (for the .exe and the ZIP) from sulucut-build.json
+REPO = github_repo() or _built_repo()
 REPO_URL = env("SULUCUT_REPO_URL", f"https://github.com/{REPO}" if REPO else "").strip()
 SUPPORT_URL = env("SULUCUT_SUPPORT_URL", "").strip()
 FOLLOW_URL = env("SULUCUT_FOLLOW_URL", f"https://github.com/{REPO}/issues/new" if REPO else "").strip()
