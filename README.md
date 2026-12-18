@@ -50,7 +50,7 @@ from loading on Windows.
 git copy alike: the new files come straight from GitHub, and your videos, clips, keys and settings stay as they are. If a
 new version doesn't start, the one you had is put back.
 
-### From the code (to use Update now in the dashboard)
+### From the code, with git
 
 ```bash
 git clone https://github.com/kanwarjotsahota01-a11y/SuluCut.git ~/sulucut      # on Windows: C:\SuluCut
