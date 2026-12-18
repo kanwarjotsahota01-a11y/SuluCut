@@ -165,6 +165,18 @@ Google Cloud accounts get a free trial ($300 to use in 90 days), so the first 90
 - YouTube refuses data-center servers more often than home PCs. If it does, add your YouTube sign-in in
   **Settings, Updates** (cookies.txt).
 
+### SuluCut on Railway
+
+1. On [railway.com/new](https://railway.com/new) choose **Deploy from GitHub repo** and pick your SuluCut. It builds
+   from the Dockerfile by itself (`railway.json`).
+2. Open the service, **Variables**, and add `SULUCUT_OWNER_EMAIL` and `SULUCUT_OWNER_PASSWORD` (at least 10
+   characters). That is how you sign in; nobody else can make an account.
+3. **Settings, Networking, Generate Domain** gives you the link.
+4. To keep videos across updates, add a **Volume** to the service with mount path `/data`.
+
+Railway rebuilds it by itself each time GitHub gets a new version. It costs Railway's usage prices: SuluCut needs
+about 2 GB of memory, and the free trial (1 GB, 0.5 GB of storage) is too small for the speech model and videos.
+
 ### When YouTube refuses a video or a live stream
 
 YouTube changes often, and needs a small helper program (Deno) on the computer. SuluCut brings it along with its other

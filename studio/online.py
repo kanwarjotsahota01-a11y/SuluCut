@@ -108,6 +108,24 @@ def set_owner(email: str, password: str):
     auth.forget(u.id)
 
 
+def owner_from_settings() -> str:
+    """On a server you can't type into (Railway): SULUCUT_OWNER_EMAIL and SULUCUT_OWNER_PASSWORD, set in its
+    settings, become the owner's sign-in. Only changed when they differ from what is saved. Says what happened."""
+    from . import auth
+    email = (config.env("SULUCUT_OWNER_EMAIL") or "").strip().lower()
+    password = config.env("SULUCUT_OWNER_PASSWORD") or ""
+    if not email and not password:
+        return ""
+    u = owner()
+    if u.email == email and u.password_hash and auth.verify_password(password, u.password_hash):
+        return "same"
+    try:
+        set_owner(email, password)
+        return "set"
+    except auth.AuthError as e:
+        return f"error: {e}"
+
+
 def _new_password() -> str:
     letters = "abcdefghjkmnpqrstuvwxyz23456789"                     # without the ones that look alike
     return "-".join("".join(secrets.choice(letters) for _ in range(4)) for _ in range(4))

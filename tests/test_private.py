@@ -29,6 +29,15 @@ pw = online.add_friend("friend@example.com", "Friend")
 f = TestClient(server.app)
 check("a friend the owner added signs in", f.post("/api/auth/login", json={"email": "friend@example.com", "password": pw}).status_code, 200)
 check("...but isn't an admin", f.get("/api/ai").status_code, 404)
+os.environ.update(SULUCUT_OWNER_EMAIL="Boss@Example.com", SULUCUT_OWNER_PASSWORD="from-railway-settings-1")
+check("Railway: the sign-in set in its Variables becomes the owner's", online.owner_from_settings(), "set")
+check("...and isn't set again at the next start", online.owner_from_settings(), "same")
+check("...and signs in", TestClient(server.app).post("/api/auth/login", json={"email": "boss@example.com", "password": "from-railway-settings-1"}).status_code, 200)
+os.environ["SULUCUT_OWNER_PASSWORD"] = "short"
+check("a password that is too short is refused, and says why", online.owner_from_settings(), lambda x: x.startswith("error") and "10" in x)
+for k in ("SULUCUT_OWNER_EMAIL", "SULUCUT_OWNER_PASSWORD"):
+    os.environ.pop(k)
+check("nothing set: nothing changes", online.owner_from_settings(), "")
 real = updates.Path
 updates.Path = lambda p: type("P", (), {"exists": lambda self: str(p) == "/.dockerenv"})()   # as inside Docker
 check("on the Google Cloud server, the update page says it updates itself", updates.can_install(),
