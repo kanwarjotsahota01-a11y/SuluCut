@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Short for phones: the "Open in Cloud Shell" link opens this folder, then type:  bash go
+exec bash "$(dirname "$0")/google-cloud.sh" "$@"

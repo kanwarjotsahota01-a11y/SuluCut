@@ -149,6 +149,10 @@ press Enter:
 bash <(curl -fsSL https://raw.githubusercontent.com/kanwarjotsahota01-a11y/SuluCut/main/deploy/google-cloud.sh)
 ```
 
+On a phone, where pasting into Google's terminal often doesn't work: tap
+[**Open in Cloud Shell**](https://shell.cloud.google.com/cloudshell/open?cloudshell_git_repo=https://github.com/kanwarjotsahota01-a11y/SuluCut&cloudshell_git_branch=main&cloudshell_workspace=deploy&show=terminal),
+press **Confirm** (or **Trust**), then type `bash go` and press Enter.
+
 It makes a server of your own in your Google Cloud project, with a fixed `https://…sslip.io` link that works all the
 time, on any device. Before anything costs money it shows the price and waits for your **yes**: about $58 a month for
 the standard size (2 processors, 8 GB) or $34 for the small one (2 shared processors, 4 GB), billed by Google. New
