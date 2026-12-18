@@ -347,6 +347,9 @@ CLIP_CRF = int(env("SULUCUT_CLIP_CRF", "18"))
 CLIP_PRESET = (env("SULUCUT_CLIP_PRESET") or "faster").strip()
 QSV_QUALITY = int(env("SULUCUT_QSV_QUALITY", "19"))
 CLIP_AUDIO = (env("SULUCUT_CLIP_AUDIO") or "192k").strip()
+# A video makes as many clips as were asked for (the best moments first, then the best of the rest), as long as
+# they fit without repeating a moment. Off (0): "up to" that many, only moments that clearly stand out.
+EXACT_CLIPS = env("SULUCUT_EXACT_CLIPS", "1").strip().lower() not in ("0", "false", "no", "off")
 # How many pieces of a YouTube video are fetched at once (see YT_PIECES in media.py)
 YT_FRAGMENTS = max(1, int(env("SULUCUT_YT_FRAGMENTS", "32")))
 # Live streams are recorded at this height at least (or more when the style zooms in), when the stream has it

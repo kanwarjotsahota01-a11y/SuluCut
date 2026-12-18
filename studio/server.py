@@ -2367,7 +2367,7 @@ def ai_usage():
 # ---------------------------------------------------------------- the AI key and model, set from the dashboard
 # Only the owner (or an admin, when accounts are on) reaches these. The key is never sent back to the page.
 def _ai_error(e) -> str:
-    return safe.friendly(e, 300).replace(ai.key() or "\0", "<key>")
+    return ai.hide(safe.friendly(e, 300))
 
 
 @app.get("/api/ai")
@@ -2379,10 +2379,12 @@ def ai_get(request: Request):
 @app.put("/api/ai")
 def ai_put(request: Request, body: dict = Body(...)):
     _admin(request)
-    k = body.get("key")
+    def given(name):        # nothing typed in a key box keeps that key; "remove_<name>" empties it
+        k = body.get(name)
+        return None if k is None or (isinstance(k, str) and not k.strip() and not body.get("remove_" + name)) else str(k)
     try:
-        out = ai.save(body.get("provider"), body.get("models"), body.get("base_url") or "",
-                      None if k is None or (isinstance(k, str) and not k.strip() and not body.get("remove_key")) else str(k))
+        out = ai.save(body.get("provider"), body.get("models"), body.get("base_url") or "", given("key"),
+                      [given("key2"), given("key3")])
     except (ValueError, TypeError) as e:
         raise HTTPException(400, str(e))
     usage.forget_all()

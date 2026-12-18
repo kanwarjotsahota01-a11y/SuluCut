@@ -249,6 +249,11 @@ def _same_word(old, new):
     return (not b) or (any(ch.isdigit() for ch in b) and len(new) <= 12) or difflib.SequenceMatcher(None, a, b).ratio() >= 0.45
 
 
+def _clash(s, e, others, slack=0.5):
+    """Does this stretch share more than half a second with any of the others? Clips of one video never repeat."""
+    return any(min(e, k["end"]) - max(s, k["start"]) > slack for k in others)
+
+
 def _overlaps(s, e, others):
     return any(min(e, k["end"]) - max(s, k["start"]) > 0.3 * (e - s) for k in others)
 
@@ -383,6 +388,17 @@ def sentence_ends(words) -> list:
     return out
 
 
+def sentence_starts(words) -> list:
+    """The moments a sentence begins: the first word, each word after a sentence end, and each change of speaker
+    (the speech model marks one with ">>")."""
+    ends = {round(x, 3) for x in sentence_ends(words)}
+    out = [words[0]["s"]] if words else []
+    for i in range(1, len(words)):
+        if round(words[i - 1]["e"], 3) in ends or str(words[i]["w"]).startswith(">>"):
+            out.append(words[i]["s"])
+    return out
+
+
 def _snap(clip, lines, words, min_len, max_len, duration):
     """Start at the beginning of a line and end where a sentence ends, inside the allowed length. A clip that stops
     in the middle of a sentence feels cut off, so the sentence being said at the chosen end is finished; if that
@@ -390,8 +406,14 @@ def _snap(clip, lines, words, min_len, max_len, duration):
     s, e = _num(clip.get("start"), -1), _num(clip.get("end"), -1)
     if s < 0 or e <= s:
         return 0.0, 0.0          # not a usable answer: callers drop it on the minimum-length check
+    # Start where a sentence (or a speaker) begins: the latest one at or just before the chosen second, so the
+    # first words are never the middle of a sentence; else the nearest line.
+    begins = [x for x in sentence_starts(words) if s - 5 <= x <= s + 1.5]
     starts = [l["s"] for l in lines if abs(l["s"] - s) <= 4]
-    if starts:
+    if begins:
+        before = [x for x in begins if x <= s + 0.3]
+        s = max(before) if before else min(begins)
+    elif starts:
         s = min(starts, key=lambda x: abs(x - s))
     if e - s > max_len:              # picked too long: the payoff is at the end, so the setup is what gets shorter
         later = [l["s"] for l in lines if e - max_len <= l["s"] <= e - max_len + 8]
@@ -444,6 +466,10 @@ def _game_rules(game):
     return GAME_RULES.format(game=_safe(games.name_of(game) or str(game), 40), tags=tags)
 
 
+TAKEN_NOTE = """
+These stretches (in seconds) are clips already: {spans}. Pick OTHER moments; none of yours may overlap them.
+"""
+
 FORCE_NOTE = """
 The person asked for clips from this video even though nothing stood out the first time. Do NOT return [].
 Return the {n} best moments there are: the most interesting, funny, surprising, emotional or useful stretches,
@@ -452,11 +478,12 @@ even if they are only mildly good. Still start on a full sentence and end after 
 
 
 def find_clips(words, db, duration, title="", uploader="", max_clips=6, min_len=15, max_len=60, log=print, game=None,
-               force=False, focus="", ask=""):
+               force=False, focus="", ask="", taken=()):
     """The best moments of a video, picked by the AI. `ask`: Tell AI, what the person wants from this video: only
     matching moments are kept, and the best others come back in the second answer's "spare". With force, it is asked to return its best moments instead of
     none. Raises NoAI when it could not be reached at all. `focus`: what the person clipping wants (a campaign's
-    "what to look for"); `game`: the game being played, for its own rules and tags."""
+    "what to look for"); `game`: the game being played, for its own rules and tags. `taken`: stretches that are
+    clips already ({"start", "end"} on this call's clock): other moments are picked, never a repeat of these."""
     z = loud_zscore(db)
     lines = make_lines(words, z)
     if not lines:
@@ -469,13 +496,17 @@ def find_clips(words, db, duration, title="", uploader="", max_clips=6, min_len=
         windows.append((t, min(duration, t + WINDOW_SEC)))
         t += WINDOW_SEC - OVERLAP_SEC
     per_window = max(2, min(8, int(np.ceil(max_clips * 1.5 / len(windows))) + 1))
+    if taken:            # more to choose from: the best ones are already clips
+        per_window = max(3, min(12, int(np.ceil(max_clips * 2 / len(windows))) + 2))
     extra = _game_rules(game)
     for a, b in windows:
         chunk = [l for l in lines if a <= l["s"] < b]
         if len(chunk) < 3:
             continue
+        busy = [k for k in taken if k["end"] > a and k["start"] < b]
         prompt = (HEAD.format(title=_safe(title) or "unknown", uploader=_safe(uploader) or "unknown", n=per_window)
                   + extra + (FORCE_NOTE.format(n=per_window) if force else "") + _focus(focus)
+                  + (TAKEN_NOTE.format(spans=", ".join(f"{k['start']:.0f}-{k['end']:.0f}" for k in busy)) if busy else "")
                   + (ASK.replace("{ask}", _clean_ask(ask)) if _clean_ask(ask) else "")
                   + _rules(min_len, max_len, _fmt(chunk)))
         if force:
@@ -499,8 +530,8 @@ def find_clips(words, db, duration, title="", uploader="", max_clips=6, min_len=
             s, e = _snap(c, lines, words, min_len, max_len, duration)
             if e - s < min(min_len, duration) - 1:
                 continue
-            if _overlaps(s, e, clips):
-                continue  # overlaps a better clip
+            if _clash(s, e, list(taken) + clips):
+                continue  # shares a stretch with a better clip (or one that is already made): never the same moment twice
             clips.append(_tidy(c, s, e, game))
             if len(clips) >= max_clips:
                 break

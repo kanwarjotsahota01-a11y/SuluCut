@@ -512,6 +512,8 @@ a.ai-link{text-decoration:none}
 .dd-opt svg{flex:none;width:15px;height:15px;color:var(--brand-deep)}
 .dd-opt em{flex:none;padding:2px 8px;border-radius:999px;background:var(--good-soft);color:var(--good);font-size:11px;font-style:normal;font-weight:600}
 .ai-row>.btn{height:42px;justify-self:start}
+.ai-more{margin-top:12px}
+.ai-more .f>span small{font-weight:500;color:var(--dim)}
 .ai-check{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--dim)}
 .ai-check:empty{display:none}
 .ai-check svg{width:15px;height:15px;flex:none}
@@ -5734,6 +5736,10 @@ function aiFormDraw() {
       <div class="f" id="ai_pick"></div>
       <button class="btn primary" data-act="aisave">Save</button>
     </div>
+    ${pv.needs_key ? `<div class="ai-row ai-more">${[2, 3].map(n => {
+      const has = saved && (k.key_hints || [])[n - 1] !== undefined;
+      return `<div class="f"><span>Key ${n} <small>optional: the keys take turns</small></span><span class="ai-keybox"><input id="ai_key${n}" type="password" autocomplete="off" spellcheck="false" aria-label="Key ${n}" class="${has ? "ai-saved" : ""}" placeholder="${esc(has ? "\u2022".repeat(16) + (k.key_hints[n - 1] || "") : "Another key (optional)")}" title="${has ? "A key is saved. Paste a new one to replace it." : "A second or third key: SuluCut uses the keys in turn, and skips one that hits its limit."}">${has ? `<button type="button" class="ai-remove" data-act="airemoven" data-v="${n}">Remove</button>` : ""}</span></div>`;
+    }).join("")}</div>` : ""}
     <div id="ai_check" class="ai-check" aria-live="polite"></div></div>`;
   aiPickDraw();
 }
@@ -7055,6 +7061,15 @@ document.addEventListener("click", async e => {
       S.status = await api("/api/status"); drawShell(); await drawAiKey(); loadUsage();
       return toast("Key removed.", "ok");
     }
+    if (a === "airemoven") {                       // key 2 or 3 only: the others stay
+      b.disabled = true;
+      try {
+        await send("/api/ai", {provider: S.ai.provider, models: S.ai.models.join(", "), base_url: S.ai.base_url || "",
+                               ["key" + d.v]: "", ["remove_key" + d.v]: true}, "PUT");
+        S.status = await api("/api/status"); drawShell(); await drawAiKey(); loadUsage();
+        return toast(`Key ${d.v} removed.`, "ok");
+      } finally { b.disabled = false; }
+    }
     if (a === "aifree") return aiFreeOpen();
     if (a === "aiuse") {                            // chosen in the pop-up: set the card to that service
       $("#formdlg").close();
@@ -7087,7 +7102,8 @@ document.addEventListener("click", async e => {
     if (a === "aisave" || a === "aitest") {
       b.disabled = true;
       try {
-        if (a === "aisave") await send("/api/ai", {provider: $("#ai_provider").value, models: $("#ai_model").value, base_url: $("#ai_base").value, key: $("#ai_key").value}, "PUT");
+        if (a === "aisave") await send("/api/ai", {provider: $("#ai_provider").value, models: $("#ai_model").value, base_url: $("#ai_base").value, key: $("#ai_key").value,
+                                                   key2: $("#ai_key2")?.value || "", key3: $("#ai_key3")?.value || ""}, "PUT");
         let ok = null, why = "";
         try { ok = await send("/api/ai/test"); } catch (err) { why = err.message; }
         S.status = await api("/api/status"); drawShell(); await drawAiKey(); loadUsage();

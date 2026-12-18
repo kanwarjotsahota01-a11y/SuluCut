@@ -132,6 +132,8 @@ def main() -> int:
                 ("TikTok: drafts, or a post with the person's own choices", ["tests/test_tiktok_choices.py"]),
                 ("a YouTube live stream that is refused is recorded from the streamer's Twitch or Kick", ["tests/test_live_elsewhere.py"]),
                 ("TikTok live: a TikTok channel is recorded from its live page", ["tests/test_tiktok_live.py"]),
+                ("Up to 3 AI keys take turns; one at its limit rests", ["tests/test_ai_keys.py"]),
+                ("As many clips as asked for, never the same moment twice", ["tests/test_exact_count.py"]),
                 ("a re-trim inside the seconds drawn around a clip is only a cut", ["tests/test_quick_trim.py"]),
                 ("headings that move and tilt, and every ready-made brand kit draws", ["tests/test_heading_moves.py"]),
                 ("Tell AI: a note on a video or a live recording steers which moments are clipped", ["tests/test_tell_ai.py"]),

@@ -3,7 +3,8 @@
 
     SULUCUT_AI_PROVIDER   gemini | openai | xai | groq | openrouter | anthropic | ollama | custom
     SULUCUT_AI_MODELS     one or more model ids, comma separated, tried in this order
-    SULUCUT_AI_KEY        your key (or SULUCUT_AI_KEY_FILE, a file holding it)
+    SULUCUT_AI_KEY        your key (or SULUCUT_AI_KEY_FILE, a file holding it). Up to 3 keys, comma separated:
+                          they take turns, one per request, and a key that hits its limit rests while the others work
     SULUCUT_AI_BASE_URL   only for "custom" (any service that speaks the OpenAI chat format), or to override
 
 Every service is asked for the same thing: JSON that follows a small schema. Gemini takes the schema directly.
@@ -84,14 +85,33 @@ def _from_dashboard() -> dict:
     return _saved["data"]
 
 
+MAX_KEYS = 3
+
+
+def _split_keys(v) -> list:
+    """Keys as a list: up to MAX_KEYS, in order, none twice. One key, or several split by commas or spaces."""
+    items = [x for one in (v if isinstance(v, (list, tuple)) else [v]) for x in re.split(r"[\s,;]+", str(one or ""))]
+    out = []
+    for k in items:
+        k = str(k or "").strip()[:400]
+        if k and k not in out:
+            out.append(k)
+    return out[:MAX_KEYS]
+
+
 def current() -> dict:
-    """Provider, models, address and key: what the dashboard saved, or else what .env says."""
+    """Provider, models, address and keys: what the dashboard saved, or else what .env says. `key` is the first key,
+    `keys` all of them (up to 3), which take turns."""
     d = _from_dashboard()
     p = str(d.get("provider") or config.AI_PROVIDER or "").strip().lower()
+    if d.get("provider") and ("keys" in d or "key" in d):
+        ks = _split_keys(d["keys"] if "keys" in d else d.get("key"))
+    else:
+        ks = _split_keys(config.ai_key())
     return {"provider": ALIASES.get(p, p),
             "models": list(d["models"]) if d.get("provider") else list(config.AI_MODELS),
             "base_url": (str(d.get("base_url") or "") if d.get("provider") else config.AI_BASE_URL).rstrip("/"),
-            "key": str(d["key"]) if d.get("provider") and "key" in d else config.ai_key()}
+            "key": ks[0] if ks else "", "keys": ks}
 
 
 def provider() -> str:
@@ -103,7 +123,58 @@ def models() -> list:
 
 
 def key() -> str:
+    """The first key (for the model list and the like). Requests use _use_key(): the keys take turns."""
     return current()["key"]
+
+
+def keys() -> list:
+    return current()["keys"]
+
+
+# The keys take turns: each request goes out with the next one. A key the service says has hit its limit (429)
+# rests for as long as the service asked (a minute when it didn't say, hours for a daily limit); the others carry on.
+_turn = {"n": 0}
+_resting: dict = {}            # key -> resting until (time.time())
+_tl = threading.local()        # the key this thread's request went out with, so a refusal is put on the right one
+_turn_lock = threading.Lock()
+
+
+def _use_key() -> str:
+    import time
+    ks = keys()
+    if len(ks) <= 1:
+        _tl.key = ks[0] if ks else ""
+        return _tl.key
+    now = time.time()
+    with _turn_lock:
+        fresh = [k for k in ks if _resting.get(k, 0) <= now] or sorted(ks, key=lambda k: _resting.get(k, 0))[:1]
+        k = fresh[_turn["n"] % len(fresh)]
+        _turn["n"] += 1
+    _tl.key = k
+    return k
+
+
+def _rest(wait=None, daily=False):
+    """The key the last request on this thread used has hit its limit: it rests, the others take its turns."""
+    import time
+    k = getattr(_tl, "key", "")
+    if k and len(keys()) > 1:
+        _resting[k] = time.time() + (6 * 3600 if daily else max(30.0, min(float(wait or 60), 3600)))
+
+
+def _another_key() -> bool:
+    """Is there another key that isn't resting, to try a refused request again with?"""
+    import time
+    now = time.time()
+    return any(k != getattr(_tl, "key", "") and _resting.get(k, 0) <= now for k in keys())
+
+
+def hide(text: str) -> str:
+    """Text that may hold a key (an error from the service), with every key taken out."""
+    for k in keys():
+        if k:
+            text = text.replace(k, "<key>")
+    return text
 
 
 def label() -> str:
@@ -121,19 +192,22 @@ def ready() -> bool:
 
 
 def public() -> dict:
-    """What the settings page may see. The key itself never leaves the server: only whether there is one, and
-    its last four characters so the owner can tell which key it is."""
+    """What the settings page may see. The keys themselves never leave the server: only how many there are, and
+    each one's last four characters so the owner can tell which key it is."""
     c = current()
+    hints = [k[-4:] if len(k) >= 12 else "" for k in c["keys"]]
     return {"provider": c["provider"], "models": c["models"], "base_url": c["base_url"], "has_key": bool(c["key"]),
-            "key_hint": c["key"][-4:] if len(c["key"]) >= 12 else "", "ready": ready(), "label": label(),
+            "key_hint": hints[0] if hints else "", "key_hints": hints, "key_count": len(c["keys"]), "max_keys": MAX_KEYS,
+            "ready": ready(), "label": label(),
             "saved_here": bool(_from_dashboard().get("provider")),
             "providers": [{"id": k, "label": v[0], "address": v[1], "needs_key": k not in NO_KEY, "key_url": v[3], "example": v[4]}
                           for k, v in PROVIDERS.items()]}
 
 
-def save(provider_id: str, model_ids, address: str = "", new_key=None) -> dict:
+def save(provider_id: str, model_ids, address: str = "", new_key=None, more_keys=None) -> dict:
     """Save the choice made in the dashboard. `new_key` None keeps the key that is already there (the page never
-    has it to send back); an empty string removes it."""
+    has it to send back); an empty string removes it. `more_keys`: key 2 and key 3, the same way (None keeps that
+    one, "" removes it); they take turns with the first."""
     p = ALIASES.get(str(provider_id or "").strip().lower(), str(provider_id or "").strip().lower())
     if p not in PROVIDERS:
         raise ValueError("Choose one of the AI services in the list.")
@@ -150,13 +224,21 @@ def save(provider_id: str, model_ids, address: str = "", new_key=None) -> dict:
     if p == "custom" and not address:
         raise ValueError("A custom service needs its address, for example http://127.0.0.1:1234/v1")
     old = current()
-    k = old["key"] if new_key is None and old["provider"] == p else str(new_key or "").strip()[:400]
+    same = old["provider"] == p
+    slots = []                                  # key 1, 2 and 3 as they will be saved
+    for i, given in enumerate([new_key] + list(more_keys if more_keys is not None else [None] * (MAX_KEYS - 1))[:MAX_KEYS - 1]):
+        if given is None:
+            slots.append(old["keys"][i] if same and i < len(old["keys"]) else "")
+        else:
+            slots.append(str(given or "").strip()[:400])
+    ks = _split_keys(slots)
+    k = ks[0] if ks else ""
     if not k and p not in NO_KEY:
         raise ValueError("Paste the key for this service.")
     with _lock:
         f = _file()
         tmp = f.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"provider": p, "models": ms, "base_url": address, "key": k}), encoding="utf-8")
+        tmp.write_text(json.dumps({"provider": p, "models": ms, "base_url": address, "key": k, "keys": ks}), encoding="utf-8")
         try:
             os.chmod(tmp, 0o600)        # the key is only for whoever runs the server
         except OSError:
@@ -172,7 +254,7 @@ def remove_key() -> dict:
     with _lock:
         f = _file()
         tmp = f.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"provider": c["provider"], "models": c["models"], "base_url": c["base_url"], "key": ""}), encoding="utf-8")
+        tmp.write_text(json.dumps({"provider": c["provider"], "models": c["models"], "base_url": c["base_url"], "key": "", "keys": []}), encoding="utf-8")
         tmp.replace(f)
         _saved["at"] = None
         _checked.clear()
@@ -399,10 +481,12 @@ def asked_wait(r) -> float | None:
 
 
 def _fail(r, model):
-    text = r.text[:300].replace(key() or "\0", "<key>")
+    text = hide(r.text[:300])
     limited = r.status_code in (429, 503)
-    raise AIError(f"HTTP {r.status_code} {text}", wait=asked_wait(r) if limited else None,
-                  daily=limited and bool(re.search(r"PerDay|per day|daily", r.text or "", re.I)))
+    daily = limited and bool(re.search(r"PerDay|per day|daily", r.text or "", re.I))
+    if r.status_code == 429:
+        _rest(asked_wait(r), daily)             # this key rests; the next request goes out with another one
+    raise AIError(f"HTTP {r.status_code} {text}", wait=asked_wait(r) if limited else None, daily=daily)
 
 
 # ---------------------------------------------------------------- the schema, said in words for chat models
@@ -489,9 +573,16 @@ def call(model: str, prompt: str, schema: dict, timeout: float | None = None, te
     for the models that can look at them. `thinking` is only understood by Gemini (a number is a thinking
     budget, a word a thinking level) and is left out for every other service."""
     how = PROVIDERS[provider()][2]
-    if how == "gemini":
-        return _gemini(model, prompt, schema, timeout, temperature, images=images, thinking=thinking)
-    return {"openai": _openai, "anthropic": _anthropic}[how](model, prompt, schema, timeout, temperature, images=images)
+    for left in range(max(1, len(keys())) - 1, -1, -1):     # one try per key (once with no key: a local AI)
+        try:
+            if how == "gemini":
+                return _gemini(model, prompt, schema, timeout, temperature, images=images, thinking=thinking)
+            return {"openai": _openai, "anthropic": _anthropic}[how](model, prompt, schema, timeout, temperature, images=images)
+        except AIError as e:
+            # this key hit its limit: the same question goes straight out again with another key that isn't resting
+            if left and str(e).startswith("HTTP 429") and _another_key():
+                continue
+            raise
 
 
 # ---------------------------------------------------------------- Gemini only: hearing sound
@@ -556,7 +647,7 @@ def word_times(audio: tuple, lang: str = "", timeout: float = 180):
     body = {"model": "models/" + _gem(model), "generation_config": {"transcription_config": tc},
             "input": [{"type": "audio", "data": base64.b64encode(audio[0]).decode(), "mime_type": audio[1]}]}
     url = os.environ.get("SULUCUT_AI_INTERACTIONS", "").strip() or base_url().rsplit("/models", 1)[0] + "/interactions"
-    r = httpx.post(url, json=body, headers={"x-goog-api-key": key()}, timeout=timeout)
+    r = httpx.post(url, json=body, headers={"x-goog-api-key": _use_key()}, timeout=timeout)
     if r.status_code != 200:
         _fail(r, model)
     data = r.json()
@@ -597,7 +688,7 @@ def see(prompt: str, image: bytes, timeout: float | None = None) -> tuple[str, i
             {"text": prompt},
             {"inline_data": {"mimeType": "image/jpeg", "data": b64}}]}]}
         r = httpx.post(f"{base_url()}/{_gem(model)}:generateContent", json=body,
-                       headers={"x-goog-api-key": key()}, timeout=timeout or 120)
+                       headers={"x-goog-api-key": _use_key()}, timeout=timeout or 120)
         if r.status_code != 200:
             _fail(r, model)
         data = r.json()
@@ -610,14 +701,14 @@ def see(prompt: str, image: bytes, timeout: float | None = None) -> tuple[str, i
             {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}},
             {"type": "text", "text": prompt}]}]}
         r = httpx.post(f"{base_url()}/messages", json=body, timeout=timeout or 120,
-                       headers={"x-api-key": key(), "anthropic-version": "2023-06-01"})
+                       headers={"x-api-key": _use_key(), "anthropic-version": "2023-06-01"})
         if r.status_code != 200:
             _fail(r, model)
         data = r.json()
         text = "".join(p.get("text", "") for p in data.get("content") or [] if p.get("type") == "text")
         u = data.get("usage") or {}
         return text, int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0)
-    headers = {"Authorization": f"Bearer {key()}"} if key() else {}
+    headers = {"Authorization": f"Bearer {k}"} if (k := _use_key()) else {}
     body = {"model": model, "stream": False, "messages": [{"role": "user", "content": [
         {"type": "text", "text": prompt},
         {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + b64}}]}]}
@@ -646,7 +737,7 @@ def _media_parts(images=None, audio=None) -> list:
 
 def _gemini(model, prompt, schema, timeout=None, temperature=0.4, images=None, audio=None, thinking=""):
     url = f"{base_url()}/{_gem(model)}:generateContent"
-    headers = {"x-goog-api-key": key()}
+    headers = {"x-goog-api-key": _use_key()}
     media = _media_parts(images, audio)
     gen = {"temperature": temperature, "responseMimeType": "application/json", "responseSchema": schema}
     if thinking:                   # a number is a thinking budget (older models), a word a thinking level (newer ones)
@@ -725,7 +816,7 @@ def _from_events(text: str) -> dict:
 
 
 def _openai(model, prompt, schema, timeout=None, temperature=0.4, images=None):
-    headers = {"Authorization": f"Bearer {key()}"} if key() else {}
+    headers = {"Authorization": f"Bearer {k}"} if (k := _use_key()) else {}
     content = _wrapped(prompt, schema)
     if images:
         content = [{"type": "text", "text": content}] + [
@@ -794,7 +885,7 @@ def _anthropic(model, prompt, schema, timeout=None, temperature=0.4, images=None
     r = None
     for extra in ({"temperature": temperature}, {}):
         r = httpx.post(f"{base_url()}/messages", json={**body, **extra}, timeout=timeout or 180,
-                       headers={"x-api-key": key(), "anthropic-version": "2023-06-01"})
+                       headers={"x-api-key": _use_key(), "anthropic-version": "2023-06-01"})
         if r.status_code not in (400, 422):
             break
     if r.status_code != 200:

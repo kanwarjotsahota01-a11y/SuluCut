@@ -680,11 +680,32 @@ def shows(job, clip) -> tuple:
     return (look.get("cap") or {}).get("show", True) is not False, (look.get("hook") or {}).get("show", True) is not False
 
 
+def _room(job, clip) -> tuple:
+    """How far a clip's fine cut may move: never into another clip of the same video. Up to a neighbour that is
+    finished; for one still being made, up to halfway between the two as they were picked, so two clips made at the
+    same time can never reach into each other (both used to move into the same few seconds)."""
+    me = clip.get("picked") or [clip["start"], clip["end"]]
+    lo, hi = 0.0, float("inf")
+    for x in job.get("clips") or []:
+        if x is clip or x.get("id") == clip.get("id") or x.get("status") == "dropped":
+            continue
+        xs, xe = x.get("picked") or [x["start"], x["end"]]
+        done = x.get("status") == "done"
+        if xs < me[0]:
+            lo = max(lo, x["end"] if done else (min(xe, me[0]) + me[0]) / 2)
+        else:
+            hi = min(hi, x["start"] if done else (me[1] + max(xs, me[1])) / 2)
+    return lo, hi
+
+
 def _listen(job, clip, src: Path, off: float, words: list):
     """A decided clip, heard by the AI once: it moves the start and end onto sentence boundaries and writes the
     captions from the sound. Sets clip["heard"] (its words on the video's clock) and the new start and end."""
     lo = clip.get("src_offset", 0.0) if clip.get("src") else 0.0
     hi = clip.get("src_end") or job.get("duration") or clip["end"]
+    clip.setdefault("picked", [clip["start"], clip["end"]])       # where it was picked, before any fine cut
+    r_lo, r_hi = _room(job, clip)
+    lo, hi = max(lo, min(r_lo, clip["start"])), min(hi, max(r_hi, clip["end"]))
     a, b = max(lo, clip["start"] - HEAR_BEFORE), min(hi, clip["end"] + HEAR_AFTER)
     if b - a < 3 or b - a > 240:
         return
@@ -710,6 +731,7 @@ def _listen(job, clip, src: Path, off: float, words: list):
             pass
     if got.get("hook") and head and not o.get("hook_text"):   # a heading written for the final cut (never over the person's own)
         clip.update(hook=got["hook"], first_hook=clip.get("hook") or "")
+    got["start"], got["end"] = max(0.0, got["start"]), min(b - a, got["end"])     # inside what was heard, so never into a neighbour
     clip.update(start=round(a + got["start"], 2), end=round(a + got["end"], 2),
                 heard={"a": round(a + got["start"], 2), "b": round(a + got["end"], 2), "lang": got["lang"],
                        "words": [dict(w, s=round(w["s"] + a, 2), e=round(w["e"] + a, 2)) for w in got["words"]],
@@ -1708,6 +1730,29 @@ def _run_job(job):
         if job["ask_count"]:
             o["max_clips"] = min(int(o["max_clips"]), job["ask_count"])
         save(job)
+    def add(c, shift):
+        """A picked moment becomes a clip of this video, and starts being made."""
+        nonlocal face
+        c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
+                 end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
+                 captions=o.get("captions", True), status="queued", version=0)
+        if o.get("look"):
+            c.update(look=o["look"], template=o.get("template", "") if o.get("template") != templates.AUTO_ID else "")
+        if o.get("hook_text"):        # the person's own big text, on every clip, in place of the AI's
+            c["hook"] = o["hook_text"]
+        if o.get("description_text"):  # ...and their own description, exactly as written
+            c["description"], c["fixed_description"] = o["description_text"], True
+        else:                          # no description of their own: 3 to 5 fitting hashtags go at the end of the AI's
+            hashtags.apply(c, words, job["title"], job["uploader"], game)
+        # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
+        # stream with no webcam is not looked for again on every clip of it.
+        if o["layout"] == "gameplay" and face is False:
+            face = _facecam(job)
+        if face:
+            c["facecam"] = face
+        job["clips"].append(c)
+        futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
+
     for bi, (a, b) in enumerate(blocks):
         if bi < done_blocks:
             continue                      # transcribed and checked by the AI before the restart
@@ -1764,27 +1809,38 @@ def _run_job(job):
                     keep.append(c)
             found = keep
         for c in found:
-            c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
-                     end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
-                     captions=o.get("captions", True), status="queued", version=0)
-            if o.get("look"):
-                c.update(look=o["look"], template=o.get("template", "") if o.get("template") != templates.AUTO_ID else "")
-            if o.get("hook_text"):        # the person's own big text, on every clip, in place of the AI's
-                c["hook"] = o["hook_text"]
-            if o.get("description_text"):  # ...and their own description, exactly as written
-                c["description"], c["fixed_description"] = o["description_text"], True
-            else:                          # no description of their own: 3 to 5 fitting hashtags go at the end of the AI's
-                hashtags.apply(c, words, job["title"], job["uploader"], game)
-            # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
-            # stream with no webcam is not looked for again on every clip of it.
-            if o["layout"] == "gameplay" and face is False:
-                face = _facecam(job)
-            if face:
-                c["facecam"] = face
-            job["clips"].append(c)
-            futures.append((renders.submit(ctx.bind(make), c, list(words)), c))
+            add(c, shift)
         job["ai"] = {"model": model, "tokens": tokens, "note": "", "log": notes[-5:]}
         job["done_blocks"] = bi + 1       # a restart from here on carries on with the next part
+        save(job)
+    need = int(o["max_clips"]) - len(job["clips"])
+    if config.EXACT_CLIPS and need > 0 and not o.get("ask") and not forcing and not job.get("filled") and words and span > 0:
+        # As many clips as were asked for: the AI is asked again over the whole video for the best moments that
+        # aren't clipped yet, even if they are only mildly good. Only what fits without repeating is made.
+        _set(job, stage=f"Finding {need} more moment{'s' if need != 1 else ''}, for the {int(o['max_clips'])} clips asked for")
+        base = lo / 16000
+        rel = [dict(w, s=round(w["s"] - base, 2), e=round(w["e"] - base, 2)) for w in words if base <= w["s"] < hi / 16000]
+        taken = [{"start": c["start"] - base, "end": c["end"] - base} for c in job["clips"]]
+        try:
+            more, got_ai = brain.find_clips(rel, db, span, job["title"], job["uploader"], need, int(o["min_len"]),
+                                            int(o["max_len"]), notes.append, game=game, force=True, focus=o.get("focus", ""),
+                                            taken=taken)
+            tokens += got_ai.get("tokens", 0)
+            model = got_ai.get("model") or model
+        except brain.NoAI:
+            more = []
+        for c in more:
+            have = [{"start": x["start"] - base, "end": x["end"] - base} for x in job["clips"] if x.get("status") != "dropped"]
+            if len(have) >= int(o["max_clips"]) or brain._clash(c["start"], c["end"], have):
+                continue                  # never the same moment twice, whatever the AI sent back
+            add(c, base)
+        if len(job["clips"]) < int(o["max_clips"]):
+            fits = len(job["clips"])
+            job["count_note"] = (f"{fits} clip{'s' if fits != 1 else ''} of the {int(o['max_clips'])} asked for: that is all "
+                                 f"that fits in this video at {int(o['min_len'])} s or longer without repeating a moment.")
+            notes.append(job["count_note"])
+        job["filled"] = True
+        job["ai"] = {"model": model, "tokens": tokens, "note": "", "log": notes[-5:]}
         save(job)
     if o.get("ask") and not job["clips"] and spare:
         # nothing in the whole video matched what they asked for: the best other moments, and it says so
@@ -1821,7 +1877,7 @@ def _run_job(job):
     clips = [c for c in job["clips"] if c.get("status") != "dropped"]
     if not clips:
         job["empty_since"] = time.time()     # its source is kept a few days, for "Clip anyway"
-    job["ai"] = {"model": model, "tokens": tokens, "log": notes[-5:], "note": ""}
+    job["ai"] = {"model": model, "tokens": tokens, "log": notes[-5:], "note": job.get("count_note", "") if clips else ""}
     stage = "Done" if clips else "Done, but nothing clip-worthy was found"
     if forcing and not clips:
         stage = "Done, but there was no speech to clip"
