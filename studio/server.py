@@ -22,6 +22,11 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
+try:    # yt-dlp is loaded once, here, before any thread starts. Two threads loading it for the first time at the same
+    import yt_dlp  # noqa: F401  moment can stop one of them ("deadlock detected"): a video resumed after an update failed that way.
+except Exception:  # noqa: BLE001 - not there: Fix YouTube puts it back, and it is loaded when first needed
+    pass
+
 from . import admin as admins
 from . import campaigns, discover, rising
 from . import account, load, online, shortcut, updates
