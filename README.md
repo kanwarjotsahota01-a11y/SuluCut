@@ -45,8 +45,9 @@ service, paste your key and press **Save**.
 Keep SuluCut in a short folder that stays put (`C:\SuluCut`, `~/sulucut`): long folder paths stop the speech model
 from loading on Windows.
 
-**Updates come by themselves on every device.** SuluCut looks for a new version every minute. When there is one, press
-**Update now** (Settings → Updates), or switch on **Update automatically**. This works for the `.exe`, the ZIP and a
+**Updates come by themselves on every device.** SuluCut looks for a new version every minute. When there is one, SuluCut
+installs it by itself while nothing is recording or being made (**Update automatically**, on by default; switch
+it off in Settings → Updates), or press **Update now**. This works for the `.exe`, the ZIP and a
 git copy alike: the new files come straight from GitHub, and your videos, clips, keys and settings stay as they are. If a
 new version doesn't start, the one you had is put back.
 
@@ -254,8 +255,8 @@ until there is room. (`SULUCUT_DATA` in `.env` still works and takes priority.)
 
 ## Updating
 
-With a git install, press **Update now** on the notice in the dashboard, or switch on **Settings, Updates, Update
-automatically** (off by default). An automatic update waits until nothing is recording or being made. **Update now** does not wait for videos: they carry
+SuluCut updates itself (**Settings, Updates, Update automatically**, on by default), with a git install, the `.exe` or
+the ZIP. Or press **Update now** on the notice in the dashboard. An automatic update waits until nothing is recording or being made. **Update now** does not wait for videos: they carry
 on after the restart. With a live recording it asks first. Either way, it keeps the old version if the
 new one can't start. To do it by hand instead:
 

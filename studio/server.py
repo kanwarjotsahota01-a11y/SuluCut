@@ -2615,6 +2615,25 @@ def job_slim(jid: str):
     return jobs.public(job)
 
 
+@app.get("/api/storage/clean")
+def storage_clean_get(request: Request):
+    """What takes the room, and how much Clean up would free."""
+    from . import storage
+    _admin(request)
+    return storage.breakdown()
+
+
+@app.post("/api/storage/clean")
+def storage_clean(request: Request, body: dict = Body(...)):
+    """Free the room: temporary files, ended recordings' stream pieces, full videos whose clips are made. Clips stay."""
+    from . import storage
+    _admin(request)
+    try:
+        return storage.clean(body.get("what"))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.post("/api/storage/open")
 def storage_open(request: Request):
     from . import storage

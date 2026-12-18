@@ -10,7 +10,7 @@ sent. The owner sees a notice in the dashboard within a minute or two, with no r
     SULUCUT_UPDATE_BRANCH   which branch (default: main)
     SULUCUT_UPDATE_CHECK=0  never look
 
-The owner can also update from the dashboard (**Update now**), or switch on **Update automatically** (off by default).
+The owner can also update from the dashboard (**Update now**). **Update automatically** is on unless switched off.
 Updating is `git pull`, then the requirements if they changed, then SuluCut starts itself again. A copy installed from
 the .exe or the ZIP has no git: it downloads GitHub's ZIP of the newest commit and swaps the files in instead (never
 your videos, clips, keys or settings). Videos being made are
@@ -170,10 +170,12 @@ def _settings_file():
 
 
 def auto_on() -> bool:
+    """Update automatically: on unless the owner switched it off. It only installs while nothing is recording or being
+    made, and puts the old version back if the new one doesn't start."""
     try:
-        return bool(json.loads(_settings_file().read_text(encoding="utf-8")).get("auto"))
+        return bool(json.loads(_settings_file().read_text(encoding="utf-8")).get("auto", True))
     except (OSError, ValueError, AttributeError):
-        return False
+        return True
 
 
 def set_auto(on: bool):

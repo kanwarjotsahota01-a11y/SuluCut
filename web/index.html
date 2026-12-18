@@ -555,6 +555,18 @@ a.ai-link{text-decoration:none}
 .stor-bar{height:10px;border-radius:999px;background:var(--muted);overflow:hidden;margin:14px 0 6px}
 .stor-bar i{display:block;height:100%;background:var(--brand);border-radius:999px}
 .stor-bar.low i{background:var(--bad)}
+.clean-bar{display:flex;height:12px;border-radius:999px;background:var(--muted);overflow:hidden;margin:4px 0 12px}
+.clean-bar i{display:block;height:100%}
+.clean-parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 18px;margin:0 0 18px;font-size:13px;color:var(--dim)}
+.clean-parts span{display:flex;align-items:center;gap:8px}.clean-parts b{margin-left:auto;color:var(--text);font-weight:600}
+.clean-parts i{width:10px;height:10px;border-radius:3px;flex:none}
+.clean-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.clean-opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--card);cursor:pointer}
+.clean-opt:hover{border-color:var(--brand-line)}
+.clean-opt input{accent-color:var(--brand);margin:3px 0 0}
+.clean-opt span{flex:1;min-width:0}.clean-opt small{display:block;color:var(--faint);font-size:12.5px;margin-top:2px}
+.clean-opt b.amt{white-space:nowrap;color:var(--deep)}
+.clean-opt.off{opacity:.55;cursor:default}
 .stor-nums{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
 .stor-change{margin-top:16px;padding:14px 16px;border-radius:10px;background:var(--muted);display:grid;gap:12px}
 .stor-change .with{display:flex;gap:8px}.stor-change .with input{flex:1;min-width:0}
@@ -6473,6 +6485,45 @@ const setTabs = () => [
                                  ["storage", "Storage", "folder", "Where videos and clips are kept"],
                                  ["updates", "Updates", "up", "Get new versions"]] : []),
   ...(S.status.user?.is_admin && S.status.accounts === false ? [["app", "App", "plug", "Open SuluCut from an icon"]] : [])];
+// Settings, Storage, Clean up: what takes the room, and freeing what isn't needed. Clips are never deleted.
+const CLEAN_PARTS = [["videos", "Full videos", "var(--brand)"], ["clips", "Clips", "var(--good)"], ["recordings", "Live recordings", "var(--live)"],
+  ["models", "Speech models", "var(--accent)"], ["temp", "Temporary files", "var(--deep)"], ["other", "Everything else", "var(--line-2)"]];
+const cleanSize = n => n >= 1e9 ? `${(n / 1e9).toLocaleString(undefined, {maximumFractionDigits: 1})} GB` : `${Math.max(0, Math.round(n / 1e6)).toLocaleString()} MB`;
+function cleanSum() {
+  const r = S.clean; if (!r) return;
+  const n = [...document.querySelectorAll("#cleanbox input[data-clean]:checked")].reduce((t, i) => t + (r.can[i.dataset.clean] || 0), 0);
+  const b = $("#cleanbox [data-act=cleannow]");
+  if (b && !r.state.doing) { b.disabled = !n; b.innerHTML = `${ic("trash")}${n ? `Clean up, frees ${cleanSize(n)}` : "Clean up"}`; }
+}
+async function drawClean() {
+  const box = $("#cleanbox"); if (!box) return;
+  let r;
+  try { r = S.clean = await api("/api/storage/clean"); } catch { box.innerHTML = `<p class="sub">Couldn't look at the folder right now. Try again in a minute.</p>`; return; }
+  if (!$("#cleanbox")) return;
+  const total = Math.max(1, r.total), st = r.state || {}, p = r.parts, c = r.counts || {};
+  const was = new Set([...box.querySelectorAll("input[data-clean]:checked")].map(i => i.dataset.clean));
+  const first = !box.querySelector("input[data-clean]");
+  const opt = (k, title, help) => {
+    const amt = r.can[k] || 0, on = amt > 0 && (first ? k !== "videos" : was.has(k));
+    return `<label class="clean-opt ${amt ? "" : "off"}"><input type="checkbox" data-clean="${k}" ${on ? "checked" : ""} ${amt && !st.doing ? "" : "disabled"}>
+      <span><b>${title}</b><small>${help}</small></span><b class="amt">${amt ? cleanSize(amt) : "Nothing"}</b></label>`;
+  };
+  box.innerHTML = `<div class="clean-bar" role="img" aria-label="What SuluCut's ${cleanSize(r.total)} is made of">${CLEAN_PARTS.map(([k, , col]) =>
+      p[k] ? `<i style="width:${100 * p[k] / total}%;background:${col}"></i>` : "").join("")}</div>
+    <div class="clean-parts">${CLEAN_PARTS.map(([k, l, col]) => `<span><i style="background:${col}"></i>${l}<b>${cleanSize(p[k] || 0)}</b></span>`).join("")}</div>
+    <div class="clean-opts">
+      ${opt("temp", "Temporary files", "Leftovers from making clips and downloads that didn't finish. Nothing you need.")}
+      ${opt("recordings", "Ended live recordings", `The stream pieces of ${plural(c.recordings || 0, "recording")} that ended. Every clip already has its own copy, so the clips stay.`)}
+      ${opt("videos", "Full videos", `${plural(c.videos || 0, "video")} whose clips are made. Each clip keeps a few seconds around it, so you can still re-trim it, but you can't find new clips in them any more.`)}
+    </div>
+    ${st.doing ? `<p class="sub">${ic("clock")} ${esc(st.doing)}…</p>`
+      : `<div class="row"><button class="btn primary" data-act="cleannow">${ic("trash")}Clean up</button></div>
+         ${st.done && Date.now() / 1000 - st.done < 600 ? `<p class="sub" style="margin-top:10px">${ic("check")} Freed ${cleanSize(st.freed || 0)}.${st.error ? ` <span style="color:var(--bad)">${esc(st.error)}</span>` : ""}</p>` : st.error ? `<p class="sub" style="color:var(--bad);margin-top:10px">${esc(st.error)}</p>` : ""}`}`;
+  box.querySelectorAll("input[data-clean]").forEach(i => i.onchange = cleanSum);
+  cleanSum();
+  if (st.doing) { clearTimeout(S.cleanT); S.cleanT = setTimeout(drawClean, 1500); }
+}
+
 async function drawSettings() {
   const box = $("#sform"); if (!box) return;
   const tab = S.stab || setTabs()[0][0], me = S.status.user;
@@ -6494,7 +6545,7 @@ async function drawSettings() {
         <dl class="kv"><div><dt>This version</dt><dd>${esc(u.version || "unknown")}</dd></div><div><dt>Newer version</dt><dd>${u.found ? `<span class="pill warn">Available</span>` : `<span class="pill ok">${ic("check")}You're up to date</span>`}</dd></div></dl>
         ${u.found && u.can ? `<div class="row" style="margin:14px 0"><button class="btn primary" data-act="updnow">Update now</button></div>` : ""}
         <label class="sw" style="margin-top:16px"><input type="checkbox" id="upd_auto" ${u.auto ? "checked" : ""} ${u.can || u.auto ? "" : "disabled"}>Update automatically</label>
-        <p class="help" style="margin-top:8px">${u.can ? "When it's on, a new version is installed by itself while nothing is recording or being made, and SuluCut restarts. Off by default." : esc(u.why)}</p>
+        <p class="help" style="margin-top:8px">${u.can ? "On by default. A new version is installed by itself while nothing is recording or being made, and SuluCut restarts. If it doesn't start, the version you had is put back." : esc(u.why)}</p>
         </section><section class="set-sec"><h2>YouTube</h2><p class="help">${u.youtube?.ready === false ? "The part of SuluCut that talks to YouTube is missing on this computer, so YouTube links and live streams are refused. Press Fix YouTube." : "YouTube changes often. If YouTube links or live streams are refused, this gets the newest helper."}</p>
         ${u.youtube?.can ? `<div class="row" style="margin:12px 0 18px"><button class="btn${u.youtube.ready === false ? " primary" : ""}" data-act="ytfix">Fix YouTube</button></div>` : ""}
         <h4 style="margin:18px 0 6px">Your YouTube sign-in</h4>
@@ -6550,10 +6601,13 @@ async function drawSettings() {
                 <p class="sub">The change happens the next time SuluCut starts, so nothing is moved while a video is being made.</p>
                 <div class="row"><button class="btn primary" data-act="storsave">Use this folder</button><button class="btn ghost" data-act="storchange">Cancel</button></div></div>`
             : `<div class="row" style="margin-top:16px"><button class="btn" data-act="storchange">Change folder</button></div>`}</section>
+        <section class="set-sec"><h2>Clean up</h2><p class="help">See what takes the room, and free what SuluCut doesn't need any more. Your clips are never deleted.</p>
+          <div id="cleanbox"><div class="set-load" style="padding:14px 0">Looking at the folder…</div></div></section>
         <section class="set-sec"><h2>Full videos</h2><p class="help">Once a video's clips are made, its full video can be deleted to free space. Your clips always stay, each with a few seconds around it so you can still re-trim it.</p>
           <div class="seg keep-seg" role="group" aria-label="How long full videos are kept">${[[0, "Keep them"], [24, "Delete after 1 day"], [72, "After 3 days"], [168, "After 7 days"]].map(([h, l]) =>
             `<button type="button" data-act="keephours" data-h="${h}" aria-pressed="${(s.keep_hours || 0) === h}">${l}</button>`).join("")}</div>
           <p class="sub" style="margin-top:10px">${s.keep_hours ? "Each video's timeline shows how long its full video has left." : "Nothing is deleted unless you choose a time."}</p></section>`;
+      drawClean();
     }
     if (tab === "apps") {
       const conn = S.accounts || [];
@@ -7413,6 +7467,14 @@ document.addEventListener("click", async e => {
       return drawSettings();
     }
     if (a === "storopen") { await send("/api/storage/open"); return; }
+    if (a === "cleannow") {
+      const what = [...document.querySelectorAll("#cleanbox input[data-clean]:checked")].map(i => i.dataset.clean);
+      if (!what.length) return;
+      if (what.includes("videos") && !await ask("Delete the full videos?", `${plural(S.clean?.counts?.videos || 0, "full video")} will be deleted. Your clips stay, each with a few seconds around it, but you can't find new clips in these videos any more.`, "Delete full videos", true)) return;
+      b.disabled = true;
+      await send("/api/storage/clean", {what});
+      return drawClean();
+    }
     if (a === "storchange") { S.storOpen = !S.storOpen; S.storNew = ""; return drawSettings(); }
     if (a === "storpick") {
       b.disabled = true;
