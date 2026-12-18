@@ -39,7 +39,7 @@ DEFAULTS = {"name": "", "channel": "", "style": "bounce", "layout": "blur", "cap
             "cap_lang": "", "quality": 720}
 LOGO_POS = ("tl", "tc", "tr", "bl", "bc", "br", "full")
 LOGO_TYPES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".mov", ".webm")
-PLATFORMS = ("youtube", "twitch", "kick")
+PLATFORMS = ("youtube", "twitch", "kick", "tiktok")
 
 
 def clean_hook(v) -> str:
@@ -60,7 +60,8 @@ def clean_description(v) -> str:
 def platform_key(url: str) -> str:
     from urllib.parse import urlparse
     h = (urlparse(url if "://" in url else "https://" + url).hostname or "").lower()
-    return "youtube" if "youtube" in h or h == "youtu.be" else "twitch" if "twitch" in h else "kick" if "kick" in h else ""
+    return ("youtube" if "youtube" in h or h == "youtu.be" else "twitch" if "twitch" in h else "kick" if "kick" in h
+            else "tiktok" if h == "tiktok.com" or h.endswith(".tiktok.com") else "")
 
 
 # Pages of a channel, not the channel. Recording from one of them asks for an old video instead of the live stream:
@@ -70,7 +71,7 @@ CHANNEL_PAGES = {"videos", "about", "clips", "streams", "live", "featured", "sho
 
 
 def channel_link(url: str) -> str:
-    """The bare channel address for a link to any page of a Kick, Twitch or YouTube channel; anything else as is."""
+    """The bare channel address for a link to any page of a Kick, Twitch, YouTube or TikTok channel; anything else as is."""
     from urllib.parse import urlparse
     raw = str(url or "").strip()
     if not raw:
@@ -86,6 +87,10 @@ def channel_link(url: str) -> str:
     if host in ("twitch.tv", "www.twitch.tv", "m.twitch.tv") and page_only and re.fullmatch(r"\w{2,30}", parts[0]) \
             and parts[0].lower() not in ("videos", "directory", "search", "downloads", "p", "settings"):
         return "https://www.twitch.tv/" + parts[0]
+    # TikTok: tiktok.com/@name, or its live page tiktok.com/@name/live (a video, @name/video/123, stays as it is)
+    if host in ("tiktok.com", "www.tiktok.com", "m.tiktok.com") and re.fullmatch(r"@[\w.]{2,30}", parts[0]) \
+            and (len(parts) == 1 or (len(parts) == 2 and parts[1].lower() == "live")):
+        return "https://www.tiktok.com/" + parts[0]
     if host in ("youtube.com", "www.youtube.com", "m.youtube.com"):
         if parts[0].startswith("@") and page_only:
             return "https://www.youtube.com/" + parts[0]

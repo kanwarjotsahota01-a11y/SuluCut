@@ -992,7 +992,7 @@ def get_job(jid: str):
 def link_preview(request: Request, url: str = ""):
     url = url.strip()[:500]
     if not media.site_allowed(url):
-        raise HTTPException(400, "Paste a full link to a YouTube, Twitch or Kick video.")
+        raise HTTPException(400, "Paste a full link to a YouTube, Twitch, Kick or TikTok video.")
     try:
         auth.throttle(f"preview:{_me(request).id}", 12, 60)
     except auth.AuthError:
@@ -1025,7 +1025,7 @@ def create_from_link(body: dict = Body(...)):
     _throttle("newjob:" + ctx.uid(), 30, 600)
     url = str(body.get("url", "")).strip()[:500]
     if not media.site_allowed(url):
-        raise HTTPException(400, "Paste a full link to a YouTube, Twitch or Kick video.")
+        raise HTTPException(400, "Paste a full link to a YouTube, Twitch, Kick or TikTok video.")
     # even while YouTube is refusing us the video is queued: if it can't be fetched, its row offers the one-click
     # download and upload instead of an error
     creator = str(body.get("creator") or "") or None
@@ -1585,7 +1585,7 @@ def _channel_ok(body: dict):
         links.append(url)
     for ch in links:
         if ch and not media.site_allowed(live.normalize(ch)):
-            raise HTTPException(400, "Channel links must be from YouTube, Twitch or Kick.")
+            raise HTTPException(400, "Channel links must be from YouTube, Twitch, Kick or TikTok.")
 
 
 @app.get("/api/admin/email-preview")
@@ -1694,7 +1694,7 @@ def my_photo(request: Request):
 def channel_preview(request: Request, url: str = ""):
     url = url.strip()[:300]
     if not url or not media.site_allowed(live.normalize(url)):
-        raise HTTPException(400, "Paste a YouTube, Twitch or Kick channel link.")
+        raise HTTPException(400, "Paste a YouTube, Twitch, Kick or TikTok channel link.")
     try:
         auth.throttle(f"chanprev:{_me(request).id}", 12, 60)
     except auth.AuthError:

@@ -135,7 +135,7 @@ def blocked(said: str = "") -> str:
 
 _PROXY_DOWN = re.compile(r"Unable to connect to proxy|ProxyError|Tunnel connection failed|Connection refused", re.I)
 YT_BLOCKED = ("YouTube isn't letting SuluCut download videos right now. Upload the video file instead, or use a "
-              "Twitch or Kick link. "
+              "Twitch, Kick or TikTok link. "
               "YouTube links will be tried again in a few minutes.")
 _BOT_CHECK = re.compile(r"not a bot|confirm you.?re not|sign in to confirm(?! your age)", re.I)
 # YouTube can also hand over the page and then refuse the video itself ("unable to download video data:

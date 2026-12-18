@@ -2560,7 +2560,7 @@ function startTour() {
   const steps = [
     {t: "Welcome to SuluCut", x: `Long videos and live streams go in, captioned vertical clips come out. Here is a quick look around.`,
      chips: [["link", "Paste a link"], ["scissors", "Get clips", 1], ["radio", "Live streams"]]},
-    {t: "Start with any video", x: "Paste a YouTube, Twitch or Kick link, or upload a file. SuluCut finds the best moments and makes each one a captioned short.",
+    {t: "Start with any video", x: "Paste a YouTube, Twitch, Kick or TikTok link, or upload a file. SuluCut finds the best moments and makes each one a captioned short.",
      sel: "#addform", dock: "bottom", chips: [["link", "Paste a link"], ["up", "Upload"], ["scissors", "Make clips", 1]]},
     {t: "Streamers", x: "See who is live right now and the biggest names. Press Start clipping live, or save a streamer and SuluCut clips them every time they go live.",
      sel: '#nav [data-v="discover"]', side: 1, dock: "bottom", chips: [["radio", "Live now", 1], ["plus", "Save"], ["bolt", "Auto-clip"]]},
@@ -2699,6 +2699,8 @@ const PLAT = {
     svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.57 4.71h1.72v5.15h-1.72zm4.72 0H18v5.15h-1.71zM6 0 1.71 4.29v15.42h5.15V24l4.28-4.29h3.43L22.29 12V0zm14.57 11.14-3.43 3.43h-3.43l-3 3v-3H6.86V1.71h13.71z"/></svg>'},
   kick: {name: "Kick", bg: "#0B0E0F", fg: "#53FC18", hint: "https://kick.com/name",
     svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1.5 1.5h7v6h2.5V5h2.5V2.5H16v-1h6.5v7H20V11h-2.5v2H20v2.5h2.5v7H16v-1h-2.5V19H11v-2.5H8.5v6h-7z"/></svg>'},
+  tiktok: {name: "TikTok", bg: "#000", fg: "#fff", hint: "https://www.tiktok.com/@name",
+    svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.13v-3.5a6.37 6.37 0 0 0-.86-.05A6.34 6.34 0 0 0 3.15 15.7a6.34 6.34 0 0 0 10.86 4.43 6.3 6.3 0 0 0 1.81-4.43V8.73a8.2 8.2 0 0 0 4.77 1.52V6.8a4.85 4.85 0 0 1-1-.11z"/></svg>'},
 };
 // the posting apps in the top bar: each one's status at a glance, one click to connect or open it
 const APPS_BAR = {youtube: ["YouTube", "#FF0000", '<svg viewBox="0 0 24 24"><path fill="#fff" d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>'], instagram: ["Instagram", "linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)", '<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zM12 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zm0 10.16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/></svg>'],
@@ -2782,7 +2784,8 @@ function drawStream() {
     const here = /^(127\.\d+\.\d+\.\d+|\[::1\])$/.test(location.hostname) && Object.assign(new URL(location.href), {hostname: "localhost"}).href;
     pl.innerHTML = k === "twitch" && ipHost
       ? `<div class="noembed">${platLogo(k)}<b>Twitch only plays inside sites with a web address</b><span>It will play here once SuluCut is on its domain, or open SuluCut by its name (for example localhost) instead of the number ${esc(location.hostname)}.</span>${here ? `<a class="btn sm" href="${esc(here)}">Open at localhost</a>` : ""}<a class="btn sm" href="${esc(p.channel)}" target="_blank" rel="noopener">Watch on Twitch ${ic("upright")}</a></div>`
-      : src ? `<iframe src="${src}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${PLAT[k].name} live stream"></iframe>` : "";
+      : src ? `<iframe src="${src}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${PLAT[k].name} live stream"></iframe>`
+      : k === "tiktok" ? `<div class="noembed">${platLogo(k)}<b>TikTok lives can't play inside other sites</b><span>SuluCut still records and clips it. Watch it on TikTok.</span><a class="btn sm" href="${esc(p.channel)}" target="_blank" rel="noopener">Watch on TikTok ${ic("upright")}</a></div>` : "";
     watchLive(pl.querySelector("iframe"));
   }
   const stats = [p.viewers != null ? [fmtK(p.viewers), "watching"] : null, p.started ? [since(p.started), "live for"] : null,
@@ -3443,7 +3446,7 @@ function drawDiscover() {
   put($("#dz_resh"), `Results for “${esc(S.dz.q.trim())}”`);
   const resLive = Array.isArray(res) ? res.filter(r => r.live) : [], resOff = Array.isArray(res) ? res.filter(r => !r.live) : [];
   put($("#dz_res"), !res ? "" : res === "busy" ? `<div class="dz-msg">Searching…</div>` : res.err ? `<div class="dz-msg">${esc(res.err)}</div>`
-    : !res.length ? `<div class="dz-msg">No streamer found with that name. Try their channel name as it is on Twitch or Kick.</div>`
+    : !res.length ? `<div class="dz-msg">No streamer found with that name. Try their channel name as it is on Twitch or Kick, or add a TikTok streamer by their link.</div>`
     : (resLive.length ? `<div class="lc-grid">${resLive.map(dzLiveCard).join("")}</div>` : "") + (resOff.length ? `<div class="fc-grid"${resLive.length ? ` style="margin-top:14px"` : ""}>${resOff.map(dzFamCard).join("")}</div>` : ""));
   put($("#dz_kinds"), [["gaming", "Gaming"], ["all", "Everything"]].map(([k, l]) => `<button class="chip${S.dz.kind === k ? " on" : ""}" data-act="dzkind" data-g="${k}">${l}</button>`).join(""));
   const langs = S.dz.langs || {en: "English", any: "Any language"};
@@ -3940,15 +3943,16 @@ const att = () => DRAFTS[draftKey()] ||= {files: [], links: [], note: null, busy
 const VIDEO_EXT = /\.(mp4|mov|mkv|webm|m4v|ts|flv)$/i;
 const fmtLen = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
 const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB";
-const isChannel = u => /^(https?:\/\/)?(www\.)?(twitch\.tv|kick\.com)\/[A-Za-z0-9_]+\/?$/.test(u) || /youtube\.com\/(@[^/]+|channel\/[^/]+)\/?(live|videos|streams)?\/?$/.test(u);
-const looksLink = u => /^https?:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|twitch\.tv|kick\.com)\//i.test(u);
+const isChannel = u => /^(https?:\/\/)?(www\.)?(twitch\.tv|kick\.com)\/[A-Za-z0-9_]+\/?$/.test(u) || /youtube\.com\/(@[^/]+|channel\/[^/]+)\/?(live|videos|streams)?\/?$/.test(u)
+  || /^(https?:\/\/)?(www\.|m\.)?tiktok\.com\/@[\w.]+\/?(live\/?)?(\?.*)?$/i.test(u);
+const looksLink = u => /^https?:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|twitch\.tv|kick\.com|tiktok\.com)\//i.test(u);
 // People paste "youtu.be/...", "www.youtube.com/..." or a whole share message with the link somewhere inside it:
 // the link is picked out and given its https://, so it is never refused as "not a full link".
 function pickLink(raw) {
-  const m = String(raw || "").match(/(https?:\/\/)?((?:[\w-]+\.)*(?:youtube\.com|youtu\.be|twitch\.tv|kick\.com)\/[^\s<>"']+)/i);
+  const m = String(raw || "").match(/(https?:\/\/)?((?:[\w-]+\.)*(?:youtube\.com|youtu\.be|twitch\.tv|kick\.com|tiktok\.com)\/[^\s<>"']+)/i);
   return m ? (m[1] ? m[0] : "https://" + m[2]).replace(/[),.!?]+$/, "") : "";
 }
-const fullLink = u => /[?&]v=[\w-]{11}\b|youtu\.be\/[\w-]{11}\b|\/(shorts|live|embed)\/[\w-]{11}\b|twitch\.tv\/videos\/\d{6,}|clips\.twitch\.tv\/\w|twitch\.tv\/\w+\/clip\/\w|kick\.com\/[\w-]+\/(videos?|clips?)\/[\w-]{6,}/i.test(u);
+const fullLink = u => /[?&]v=[\w-]{11}\b|youtu\.be\/[\w-]{11}\b|\/(shorts|live|embed)\/[\w-]{11}\b|twitch\.tv\/videos\/\d{6,}|clips\.twitch\.tv\/\w|twitch\.tv\/\w+\/clip\/\w|kick\.com\/[\w-]+\/(videos?|clips?)\/[\w-]{6,}|tiktok\.com\/@[\w.]+\/video\/\d{6,}|(vm|vt)\.tiktok\.com\/\w{5,}|tiktok\.com\/t\/\w{5,}/i.test(u);
 const batchMax = () => S.status.max_batch || 5;
 const batchUsed = A => A.files.length + A.links.filter(l => l.state !== "bad").length;
 const newId = () => Math.random().toString(36).slice(2);
@@ -4056,7 +4060,7 @@ function onLink(input) {
   const A = att(), raw = input.value.trim(), u = pickLink(raw) || raw;
   if (!u) { A.note = null; return drawAtt(); }
   if (isChannel(u)) { A.note = "That's a channel, not a video. To clip their live streams, add them as a streamer and press Start recording."; return drawAtt(); }
-  if (!looksLink(u)) { A.note = u.length > 10 ? "Paste a full YouTube, Twitch or Kick video link." : null; return drawAtt(); }
+  if (!looksLink(u)) { A.note = u.length > 10 ? "Paste a full YouTube, Twitch, Kick or TikTok video link." : null; return drawAtt(); }
   A.note = null; drawAtt();
   if (fullLink(u)) return takeLink(A, u, input);
   linkTimer = setTimeout(() => { if (input.value.trim() === u) takeLink(A, u, input); }, 900);   // other link shapes: take it once typing stops
@@ -4175,7 +4179,7 @@ async function makeClipsRun() {
   }
   if (!canGo(A)) {
     const bad = A.links.find(l => l.state === "bad");
-    toast(A.note || (bad ? `That link couldn't be used: ${bad.msg || "the video couldn't be opened."}` : "Paste a YouTube, Twitch or Kick video link, or add a video file first."), "bad");
+    toast(A.note || (bad ? `That link couldn't be used: ${bad.msg || "the video couldn't be opened."}` : "Paste a YouTube, Twitch, Kick or TikTok video link, or add a video file first."), "bad");
     $("#url")?.focus();
     return;
   }
@@ -5090,7 +5094,7 @@ function campStartDlg(c, e) {
       ${c.channel ? opt("live", rec ? `${esc(c.name)} is already being recorded` : live ? `Record ${esc(c.name)}'s live stream now` : `${esc(c.name)} isn't live right now`,
         rec ? "That recording keeps the campaign it started with. Clip a video below, or stop it and start again." : live ? `Clips are cut while the stream runs, up to ${r.live_per_hour} an hour.` : "Pick the next option to record as soon as they go live.", "", !live || rec) : ""}
       ${c.channel && !live && !rec ? opt("wait", `Record as soon as ${esc(c.name)} goes live`, c.auto_watch ? "Auto-record is already on. It records this campaign whenever they go live." : "Turns on auto-record: SuluCut checks every few minutes and starts on its own.") : ""}
-      ${opt("link", "Clip a video", "A past stream or a video from YouTube, Twitch or Kick.", `<input class="st-url" id="st_url" type="url" placeholder="Paste the video link" autocomplete="off" aria-label="Video link">`)}</div>
+      ${opt("link", "Clip a video", "A past stream or a video from YouTube, Twitch, Kick or TikTok.", `<input class="st-url" id="st_url" type="url" placeholder="Paste the video link" autocomplete="off" aria-label="Video link">`)}</div>
     <h3>What you'll get <button type="button" class="st-change" data-act="campgorules" data-key="${esc(e.key)}">Change</button></h3>
     <div class="st-sum"><span>${r.min_len}–${r.max_len} s clips</span><span>Up to ${r.max_clips} a video</span><span>Score ${r.min_score}+</span>
 <span>${pos}</span>${e.overlay_text ? `<span>“${esc(e.overlay_text)}”</span>` : ""}${e.hashtags.length ? `<span>${esc(e.hashtags.slice(0, 4).map(t => "#" + t).join(" "))}</span>` : ""}</div>
@@ -6935,7 +6939,7 @@ async function tick() {
     }
     const {jobs, creators, accounts} = got;
     // a server from before multi-channel support sends only `channel`: show it as that platform's channel
-    creators.forEach(c => { if (!c.channels) { const u = c.channel || "", k = /youtu/i.test(u) ? "youtube" : /twitch/i.test(u) ? "twitch" : /kick/i.test(u) ? "kick" : ""; c.channels = k ? {[k]: u} : {}; } });
+    creators.forEach(c => { if (!c.channels) { const u = c.channel || "", k = /youtu/i.test(u) ? "youtube" : /twitch/i.test(u) ? "twitch" : /kick/i.test(u) ? "kick" : /tiktok\.com/i.test(u) ? "tiktok" : ""; c.channels = k ? {[k]: u} : {}; } });
     S.jobs = keepStarting(jobs); S.creators = creators; S.accounts = accounts;
     Object.keys(S.stopping ||= {}).forEach(id => {
       const j = jobOf(id);
@@ -7133,7 +7137,7 @@ document.addEventListener("click", async e => {
     if (a === "newcreator") {
       const dlg = $("#formdlg");
       dlg.innerHTML = `<form method="dialog" class="dlg"><h2>New streamer</h2>
-        <label class="f">Channel link<input id="nc_chan" placeholder="https://www.youtube.com/@name, twitch.tv/name or kick.com/name" autofocus></label>
+        <label class="f">Channel link<input id="nc_chan" placeholder="https://www.youtube.com/@name, twitch.tv/name, kick.com/name or tiktok.com/@name" autofocus></label>
         <div id="nc_prev"></div>
         <label class="f">Name<input id="nc_name" placeholder="Filled in from the channel, or type one" required></label>
         <div class="dlg-foot"><button class="btn" value="no" formnovalidate>Cancel</button><button class="btn primary" value="yes">Create workspace</button></div></form>`;

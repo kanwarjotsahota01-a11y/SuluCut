@@ -270,7 +270,7 @@ KEEP_SOURCE = env("SULUCUT_KEEP_SOURCE", "1") != "0"
 # SULUCUT_TIDY=1: whole videos are deleted once their clips are made, and kept stretches above 1080p are made smaller.
 TIDY = env("SULUCUT_TIDY", "0") == "1"
 ALLOWED_SITES = tuple(s.strip().lower() for s in env(
-    "SULUCUT_ALLOWED_SITES", "youtube.com,youtu.be,twitch.tv,kick.com").split(",") if s.strip())
+    "SULUCUT_ALLOWED_SITES", "youtube.com,youtu.be,twitch.tv,kick.com,tiktok.com").split(",") if s.strip())
 
 # ---------------------------------------------------------------- AI (bring your own key: see studio/ai.py)
 # These are the starting values. Whatever is saved from the dashboard (the AI page) is used instead.

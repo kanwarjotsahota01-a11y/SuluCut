@@ -2,7 +2,8 @@
 
 YouTube and Twitch put the name and picture in the channel page's share tags (YouTube also shows the subscriber
 count there); Kick has a public JSON endpoint with all three. Twitch does not show followers publicly, so that
-one comes back without a count. Everything here is best effort: a creator works the same without a profile."""
+one comes back without a count. TikTok keeps all three in the data inside its profile page; when TikTok won't show
+the page, the channel still works under its @name. Everything here is best effort: a creator works the same without a profile."""
 import base64
 import json
 import re
@@ -16,6 +17,7 @@ from . import creators, ctx
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
       "Accept-Language": "en-US,en;q=0.9"}
 PIC_HOSTS = ("yt3.googleusercontent.com", "yt3.ggpht.com", "static-cdn.jtvnw.net", "files.kick.com")
+PIC_HOST_ENDS = (".tiktokcdn.com", ".tiktokcdn-us.com")       # TikTok's pictures come from many numbered servers
 MAX_PIC = 600_000
 
 from concurrent.futures import ThreadPoolExecutor
@@ -46,7 +48,8 @@ def _meta(html: str, prop: str):
 def _picture(url: str):
     """The picture as (bytes, type), only from the platforms' own image hosts."""
     u = urlparse(url or "")
-    if u.scheme != "https" or (u.hostname or "") not in PIC_HOSTS:
+    host = (u.hostname or "").lower()
+    if u.scheme != "https" or not (host in PIC_HOSTS or host.endswith(PIC_HOST_ENDS)):
         return None
     ctype, data = _get(url, "image/*", MAX_PIC + 1)
     ctype = ctype.split(";")[0].strip()
@@ -65,7 +68,8 @@ def _short(n: int) -> str:
 
 def platform_of(url: str) -> str:
     h = (urlparse(url if "://" in url else "https://" + url).hostname or "").lower()
-    return "YouTube" if "youtube" in h or h == "youtu.be" else "Twitch" if "twitch" in h else "Kick" if "kick" in h else ""
+    return ("YouTube" if "youtube" in h or h == "youtu.be" else "Twitch" if "twitch" in h else "Kick" if "kick" in h
+            else "TikTok" if h == "tiktok.com" or h.endswith(".tiktok.com") else "")
 
 
 def fetch(channel: str) -> dict:
@@ -98,6 +102,8 @@ def _fetch(url: str, plat: str) -> dict:
         n = str(d.get("followers_count") or "").strip()  # Kick sends this as text
         out = {"platform": plat, "name": user.get("username") or slug,
                "followers": f"{_short(int(n))} followers" if n.isdigit() else "", "pic_url": user.get("profile_pic") or ""}
+    elif plat == "TikTok":
+        out = _tiktok_profile(url)
     elif plat == "Twitch" and (tw := _twitch_profile(url)):
         out = tw
     elif plat in ("YouTube", "Twitch"):
@@ -114,7 +120,7 @@ def _fetch(url: str, plat: str) -> dict:
             subs = f"{m.group(1)} subscribers" if m else ""
         out = {"platform": plat, "name": name[:80], "followers": subs, "pic_url": _meta(html, "og:image")}
     else:
-        raise ValueError("Channel links must be from YouTube, Twitch or Kick.")
+        raise ValueError("Channel links must be from YouTube, Twitch, Kick or TikTok.")
     try:
         out["pic"] = _picture(out.pop("pic_url"))
     except Exception:
@@ -186,6 +192,49 @@ def _twitch_profile(url: str):
     return out
 
 
+def _tiktok_handle(url: str) -> str:
+    """The @name in a TikTok channel link, without the @ ("" if it isn't one)."""
+    part = (urlparse(url).path.strip("/").split("/") or [""])[0]
+    return part[1:] if re.fullmatch(r"@[\w.]{2,30}", part) else ""
+
+
+def _tiktok_profile(url: str) -> dict:
+    """Name, picture and followers from the data TikTok puts in its profile page. TikTok often shows a check page to
+    programs instead: then the channel is listed under its @name, without a picture or count (recording still works)."""
+    handle = _tiktok_handle(url)
+    if not handle:
+        raise ValueError("That doesn't look like a TikTok channel link. It looks like https://www.tiktok.com/@name")
+    out = {"platform": "TikTok", "name": "@" + handle, "followers": "", "pic_url": ""}
+    try:
+        _, raw = _get(f"https://www.tiktok.com/@{handle}")
+        html = raw.decode("utf-8", "replace")
+        m = re.search(r'<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', html, re.S)
+        info = (((json.loads(m.group(1)) if m else {}).get("__DEFAULT_SCOPE__") or {}).get("webapp.user-detail") or {}).get("userInfo") or {}
+        user, stats = info.get("user") or {}, info.get("stats") or {}
+        n = stats.get("followerCount")
+        out.update(name=(user.get("nickname") or out["name"])[:80],
+                   followers=f"{_short(int(n))} followers" if isinstance(n, int) else "",
+                   pic_url=user.get("avatarMedium") or user.get("avatarThumb") or "")
+    except Exception:  # noqa: BLE001 - TikTok wouldn't show the page: the @name is enough
+        pass
+    return out
+
+
+def _tiktok_live(url: str, off: dict) -> dict:
+    """Is a TikTok channel live: yt-dlp opens its live page (a couple of seconds). It says so plainly when they aren't."""
+    handle = _tiktok_handle(url)
+    if not handle:
+        return off
+    try:
+        i = _ydl_info(f"https://www.tiktok.com/@{handle}/live")
+    except Exception:  # noqa: BLE001 - "not currently live", or TikTok refused: offline either way
+        return off
+    if not i.get("is_live") or not i.get("formats"):
+        return off
+    return {"live": True, "viewers": i.get("concurrent_view_count"), "title": _no_date(i.get("title"))[:140],
+            "started": None, "embed": ""}         # TikTok has no player other sites may show a live stream in
+
+
 def _ydl_info(url: str) -> dict:
     """Live details from yt-dlp without downloading anything (no formats are fetched)."""
     import yt_dlp
@@ -202,7 +251,7 @@ def _no_date(title: str) -> str:
 
 def live_now(platform: str, url: str) -> dict:
     """{live, viewers, title, started (unix time), embed}. `embed` is what the platform's own player needs:
-    the Twitch login, the YouTube video id or the Kick channel name."""
+    the Twitch login, the YouTube video id or the Kick channel name (TikTok has none)."""
     url = url.rstrip("/")
     off = {"live": False, "viewers": None, "title": "", "started": None, "embed": ""}
     path = urlparse(url).path.strip("/").split("/")
@@ -234,6 +283,8 @@ def live_now(platform: str, url: str) -> dict:
         except Exception:
             pass
         return out
+    if platform == "TikTok":
+        return _tiktok_live(url, off)
     if platform == "Twitch":
         login = (path[0] if path else "").lower()
         if re.fullmatch(r"\w{2,40}", login):

@@ -59,7 +59,11 @@ def normalize(url: str) -> str:
     if not re.match(r"^https?://", url):
         url = "https://" + url
     m = re.match(r"^(https?://(?:www\.)?youtube\.com/(?:@[^/?#]+|channel/[^/?#]+|c/[^/?#]+))/?(?:[?#].*)?$", url)
-    return m.group(1) + "/live" if m else url
+    if m:
+        return m.group(1) + "/live"
+    # TikTok: a channel's live stream is on its /live page (that is the page yt-dlp reads the stream from)
+    m = re.match(r"^https?://(?:www\.|m\.)?tiktok\.com/(@[\w.]{2,30})/?(?:live/?)?(?:[?#].*)?$", url)
+    return f"https://www.tiktok.com/{m.group(1)}/live" if m else url
 
 
 # Auto-record waits before trying a channel again after a recording could not even start, longer each time in a
@@ -88,8 +92,12 @@ class _Quiet:
 def resolve(url: str, height: int = 720) -> dict:
     """Ask yt-dlp for the stream's playable address (at most `height`). Raises NotLive if the channel is offline."""
     import yt_dlp
-    opts = {"quiet": True, "no_warnings": True, "noplaylist": True, "logger": _Quiet(),
-            "format": f"b[height<={height}]/bv*[height<={height}]+ba/b"}
+    fmt = f"b[height<={height}]/bv*[height<={height}]+ba/b"
+    if "tiktok.com" in url:
+        # TikTok's streams come in several qualities, some in H.265 (HEVC), and say little about their size: the best
+        # H.264 one (FLV first: it starts at once and has no gaps), else whatever there is
+        fmt = "b[ext=flv][vcodec^=h264]/b[vcodec^=h264]/b[ext=flv][vcodec!*=265][vcodec!*=hevc]/b"
+    opts = {"quiet": True, "no_warnings": True, "noplaylist": True, "logger": _Quiet(), "format": fmt}
 
     def work(more):
         with yt_dlp.YoutubeDL({**opts, **more}) as ydl:
@@ -108,6 +116,8 @@ def resolve(url: str, height: int = 720) -> dict:
     title = info.get("title") or ""
     if "(live)" in title and info.get("description"):  # Twitch puts the real stream title here
         title = str(info["description"]).splitlines()[0][:120]
+    if "tiktok.com" in url:     # yt-dlp adds the date and time to TikTok's titles; nobody sees that on TikTok
+        title = re.sub(r"\s+\d{4}-\d{2}-\d{2} \d{2}:\d{2}$", "", title)
     urls = [f["url"] for f in fmts if isinstance(f, dict) and f.get("url")]
     if not urls:
         raise NotLive("Could not open the live stream.")
@@ -436,7 +446,7 @@ class Session:
                 (self.buf / self.afiles.pop(0)[0]).unlink(missing_ok=True)
 
     def _elsewhere(self, url, want):
-        """(url, info) of the same streamer live on their other channel (Twitch or Kick), when YouTube won't hand
+        """(url, info) of the same streamer live on their other channel (Twitch, Kick or TikTok), when YouTube won't hand
         over its stream; None if there is none."""
         if not media.is_youtube(url) or not self.job.get("creator"):
             return None
@@ -1584,11 +1594,11 @@ def start_session(creator: dict, url=None) -> dict:
     if lang == fetch_model.DEFAULT and not transcribe.model_ready() and not transcribe.REMOTE:
         raise ValueError("Recording isn't possible on this server yet: its speech model is missing.")
     if not media.site_allowed(url):
-        raise ValueError("Channel links must be from YouTube, Twitch or Kick.")
+        raise ValueError("Channel links must be from YouTube, Twitch, Kick or TikTok.")
     if media.is_youtube(url) and media.youtube_paused():
         raise ValueError(media.blocked().replace("download videos", "record YouTube streams")
-                         .replace("Upload the video file instead, or use a Twitch or Kick link. YouTube links",
-                                  "Twitch and Kick streams still work. YouTube"))
+                         .replace("Upload the video file instead, or use a Twitch, Kick or TikTok link. YouTube links",
+                                  "Twitch, Kick and TikTok streams still work. YouTube"))
     if len(active_mine()) >= config.MAX_LIVE_PER_USER:
         raise ValueError(f"You're already recording {len(active_mine())} streams, the most this server allows at once. Stop one first.")
     if _full(url):
