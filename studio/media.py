@@ -46,11 +46,18 @@ def _routes() -> list:
     return out
 
 
+# A YouTube stream that ended but isn't turned into a normal video yet ("post-live") comes only as thousands of
+# one-second pieces, and YouTube takes about a second to answer for each. Four at a time, a 2 h 40 audio took about
+# 50 minutes (55 KB/s); 32 at a time it comes in about 8 times faster. Normal videos come whole and are not affected.
+YT_PIECES = {"concurrent_fragment_downloads": config.YT_FRAGMENTS}
+
+
 def _yt(url, work):
     """work(extra yt-dlp options) for a link. For YouTube, every route is tried in turn until one is not refused."""
     global _yt_refused_until, _ROUTE_LAST
     if not is_youtube(url):
         return work({})
+    work = (lambda w: lambda extra: w({**YT_PIECES, **extra}))(work)
     check_youtube(url)
     now = time.time()
     tried, about_us, said = 0, False, ""

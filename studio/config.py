@@ -347,6 +347,8 @@ CLIP_CRF = int(env("SULUCUT_CLIP_CRF", "18"))
 CLIP_PRESET = (env("SULUCUT_CLIP_PRESET") or "faster").strip()
 QSV_QUALITY = int(env("SULUCUT_QSV_QUALITY", "19"))
 CLIP_AUDIO = (env("SULUCUT_CLIP_AUDIO") or "192k").strip()
+# How many pieces of a YouTube video are fetched at once (see YT_PIECES in media.py)
+YT_FRAGMENTS = max(1, int(env("SULUCUT_YT_FRAGMENTS", "32")))
 # Live streams are recorded at this height at least (or more when the style zooms in), when the stream has it
 LIVE_MIN_HEIGHT = int(env("SULUCUT_LIVE_MIN_HEIGHT", "1080"))
 
