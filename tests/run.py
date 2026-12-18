@@ -134,6 +134,7 @@ def main() -> int:
                 ("TikTok live: a TikTok channel is recorded from its live page", ["tests/test_tiktok_live.py"]),
                 ("Up to 3 AI keys take turns; one at its limit rests", ["tests/test_ai_keys.py"]),
                 ("As many clips as asked for, never the same moment twice", ["tests/test_exact_count.py"]),
+                ("Live auto clip: no clip for a while, the Clip button is pressed for you", ["tests/test_auto_clip.py"]),
                 ("a re-trim inside the seconds drawn around a clip is only a cut", ["tests/test_quick_trim.py"]),
                 ("headings that move and tilt, and every ready-made brand kit draws", ["tests/test_heading_moves.py"]),
                 ("Tell AI: a note on a video or a live recording steers which moments are clipped", ["tests/test_tell_ai.py"]),

@@ -903,6 +903,8 @@ class Session:
         keep = [c for c in cands if c["score"] >= st["min_score"] or (must and c["score"] >= self.FORCED_MIN and talk(c) >= 20)]
         verdict["transcript"] = max((c["score"] for c in cands), default=0)
         if not keep:
+            if must and self._auto_clip(ws, now):
+                return self._verdict(verdict, "Clipped: no clip for a while, so the liveliest part was clipped")
             return self._verdict(verdict, "Words judge: nothing clip-worthy")
         z = brain.loud_zscore(np.array(self.db, dtype=np.float32))
         lo, hi = int(ws), int(now) + 1
@@ -1265,6 +1267,39 @@ class Session:
         except Exception:  # noqa: BLE001 - fall back to the piece clock
             pass
         return guess
+
+    def _auto_clip(self, ws, now) -> bool:
+        """No clip for as long as the streamer's "a clip at least every" asks, and the AI found nothing it rates:
+        the Clip button is pressed for them, on the liveliest stretch of the last minutes (the most talking, the
+        loudest), about as long as their clips. Its title and heading are written from what is said, as for a hand
+        clip. False when there is nothing usable (nobody talking, or it is already a clip)."""
+        st = self.settings
+        if any(str(m.get("why", "")).startswith("Auto clip") for m in self.manual):
+            return False                  # the last one is still being made: never two for the same wait
+        length = max(float(st["min_len"]), min(float(st["max_len"]), (float(st["min_len"]) + float(st["max_len"])) / 2))
+        a0, b0 = max(0.0, ws), now - 2
+        if b0 - a0 < length:
+            return False
+        z = brain.loud_zscore(np.array(self.db, dtype=np.float32))
+        best, best_at = None, None
+        t = a0
+        while t + length <= b0:
+            talk = sum(1 for w in self.words if t <= w["s"] < t + length)
+            if talk >= 15 and not self._already(t, t + length):
+                seg = z[int(t): int(t + length)]
+                lively = talk / length + (float(np.clip(seg, 0, None).mean()) if len(seg) else 0.0)
+                if best is None or lively > best:
+                    best, best_at = lively, t
+            t += 5
+        if best_at is None:
+            return False
+        # start where a sentence begins, so it never opens mid-word
+        starts = [x for x in brain.sentence_starts([w for w in self.words if best_at - 6 <= w["s"] <= best_at + 2])
+                  if x <= best_at + 1]
+        a = max(a0, starts[-1] if starts else best_at)
+        self.manual.append({"start": round(a, 2), "end": round(min(b0, a + length), 2),
+                            "why": f"Auto clip: no clip for {int(st['must_clip_min'])} minutes"})
+        return True
 
     def _already(self, a, b):
         """Is a..b already a clip of this recording, or already asked for (the button pressed twice, say)? Then it
