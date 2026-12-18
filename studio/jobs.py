@@ -701,7 +701,7 @@ def _room(job, clip) -> tuple:
 def _listen(job, clip, src: Path, off: float, words: list):
     """A decided clip, heard by the AI once: it moves the start and end onto sentence boundaries and writes the
     captions from the sound. Sets clip["heard"] (its words on the video's clock) and the new start and end."""
-    lo = clip.get("src_offset", 0.0) if clip.get("src") else 0.0
+    lo = max(0.0, clip.get("src_offset", 0.0) if clip.get("src") else 0.0)     # never before the recording began
     hi = clip.get("src_end") or job.get("duration") or clip["end"]
     clip.setdefault("picked", [clip["start"], clip["end"]])       # where it was picked, before any fine cut
     r_lo, r_hi = _room(job, clip)

@@ -1266,6 +1266,13 @@ class Session:
             pass
         return guess
 
+    def _already(self, a, b):
+        """Is a..b already a clip of this recording, or already asked for (the button pressed twice, say)? Then it
+        is not made a second time: the same moment never comes out as two clips."""
+        with self.lock:
+            others = [c for c in self.job.get("clips") or [] if c.get("status") not in ("error", "dropped")] + list(self.manual)
+        return any(min(b, c["end"]) - max(a, c["start"]) >= 0.8 * min(b - a, c["end"] - c["start"]) for c in others)
+
     def clip_range(self, a, b, hook=""):
         """A clip of a..b of this recording (marked on the live timeline), made like one asked for by hand: the AI
         writes its title and heading from what is said, unless a heading was typed."""
@@ -1279,6 +1286,8 @@ class Session:
             raise ValueError("A clip can be 3 minutes at most.")
         if self.segments and a < self.segments[0][1] - 1:
             raise ValueError("That part is no longer kept. Mark something more recent.")
+        if self._already(a, b):
+            raise ValueError("That moment is already a clip.")
         self.manual.append({"start": round(a, 2), "end": round(b, 2), "why": "Marked on the timeline",
                             **({"hook": " ".join(str(hook).split())[:80]} if str(hook or "").strip() else {})})
 
@@ -1295,6 +1304,8 @@ class Session:
             end = self.seg_clock        # the picture has not caught up with the sound: clip what was recorded
         if end < 5:
             raise ValueError("Nothing has been recorded yet.")
+        if self._already(max(0.0, end - seconds), end):
+            raise ValueError("That moment is already being clipped. Wait a few seconds for something new to clip.")
         self.manual.append({"start": max(0.0, end - seconds), "end": end})
 
     def _save_state(self):

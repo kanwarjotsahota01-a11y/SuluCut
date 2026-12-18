@@ -50,5 +50,22 @@ check("a finished neighbour before: up to its end", lo == 85.5)
 check("a neighbour still being made after: only up to halfway", abs(hi - (127.5 + 130.0) / 2) < 0.01)
 lo3, _ = jobs._room(job, job["clips"][2])
 check("…and that neighbour stops at the same halfway point: they can't meet", abs(lo3 - hi) < 0.01)
+# Live: the Clip button pressed twice on the same moment makes one clip
+import threading   # noqa: E402
+from studio import live   # noqa: E402
+s = live.Session.__new__(live.Session)
+s.lock, s.manual, s.samples, s.seg_clock, s.segments = threading.Lock(), [], 24 * 16000, 0.0, []
+s.job = {"clips": []}
+s.clip_last(30)
+try:
+    s.clip_last(30)
+    twice = False
+except ValueError:
+    twice = True
+check("live: Clip pressed twice on the same moment is one clip", twice and len(s.manual) == 1)
+s.job["clips"] = [{"start": 0.0, "end": 24.0, "status": "done"}]
+s.manual.clear(); s.samples = 60 * 16000
+s.clip_last(30)
+check("…a new moment later on is clipped as usual", len(s.manual) == 1)
 print(f"\n{len(fails)} FAILED" if fails else "\nALL PASS")
 sys.exit(1 if fails else 0)
