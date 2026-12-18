@@ -490,9 +490,10 @@ class Session:
                 index = offset = 0
         while not self.stop_flag.is_set():
             try:
-                # 720p, or 1080p for a streamer whose style zooms in (its cam, Fill the screen): sharp where it's enlarged
+                # 1080p (LIVE_MIN_HEIGHT), or more for a streamer whose style zooms in (its cam, Fill the screen): sharp
+                # where it's enlarged. The best the stream has up to that is recorded; it is copied, not re-encoded.
                 look = self.settings.get("look")
-                want = 1080 if look and look.get("layout") == "smart" or look and render.needed_height(look, self.settings.get("cam")) > 1080 else 720
+                want = max(config.LIVE_MIN_HEIGHT, render.needed_height(look, self.settings.get("cam")) if look else 0)
                 try:
                     info = resolve(url, want)
                 except NotLive:

@@ -799,6 +799,8 @@ def _logo(logo, n):
 
 
 _qsv_ok = None
+# The clip encoder (see CLIP_CRF in config.py): the same for a clip drawn in one go, in pieces, or re-trimmed
+X264 = ["-c:v", "libx264", "-crf", str(config.CLIP_CRF), "-preset", config.CLIP_PRESET, "-profile:v", "high"]
 RENDER_SECONDS = 600      # one clip's video encode; far beyond normal, so a frozen encoder is stopped, not waited on
 
 
@@ -881,8 +883,8 @@ def cut_clip(full: Path, out_dir: Path, name: str, a: float, b: float, meta=None
     work = Path(tempfile.mkdtemp(prefix="pk"))
     try:
         cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{max(0.0, a):.3f}", "-i", str(full), "-t", f"{b - a:.3f}",
-               "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-               "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]
+               "-map", "0:v:0", "-map", "0:a:0?", *X264, "-pix_fmt", "yuv420p",
+               "-c:a", "aac", "-b:a", config.CLIP_AUDIO, "-ar", "48000"]
         for k, v in (meta or {}).items():
             if v:
                 cmd += ["-metadata", f"{k}={v}"]
@@ -950,7 +952,7 @@ def _pieces(work, src, name, start, dur, more, fc_of, k, meta):
         cmd = ["ffmpeg", "-y", "-v", "error", "-filter_threads", "2", "-filter_complex_threads", "2",
                "-ss", f"{start:.2f}", "-t", f"{dur:.2f}", "-i", str(src), *more,
                "-filter_complex", fc_of(n0 / fps, n0, n1), "-map", "[vz]", "-an", "-frames:v", str(n1 - n0),
-               "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast", "-threads", str(PIECE_THREADS),
+               "-pix_fmt", "yuv420p", *X264, "-threads", str(PIECE_THREADS),
                f"{name}.p{i}.mp4"]
         r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            creationflags=NO_WINDOW, timeout=RENDER_SECONDS)
@@ -959,7 +961,7 @@ def _pieces(work, src, name, start, dur, more, fc_of, k, meta):
 
     def sound():
         r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{dur:.2f}", "-i", str(src), "-vn",
-                            "-map", "0:a:0", "-af", AUDIO, "-c:a", "aac", "-b:a", "160k", "-ar", "48000", f"{name}.snd.m4a"],
+                            "-map", "0:a:0", "-af", AUDIO, "-c:a", "aac", "-b:a", config.CLIP_AUDIO, "-ar", "48000", f"{name}.snd.m4a"],
                            cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            creationflags=NO_WINDOW, timeout=900)
         if r.returncode:
@@ -1019,15 +1021,16 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
     base = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src), *more,
             "-filter_complex", fc, "-map", f"[{last}]", "-map", "0:a:0",
             "-af", AUDIO,
-            "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]
+            "-c:a", "aac", "-b:a", config.CLIP_AUDIO, "-ar", "48000"]
     for k, v in (meta or {}).items():
         if v:
             base += ["-metadata", f"{k}={v}"]
     base += ["-movflags", "+faststart", "-pix_fmt"]
     encoders = []
     if _qsv_ok is not False:
-        encoders.append(("qsv", ["nv12", "-c:v", "h264_qsv", "-global_quality", "23", "-preset", "fast"]))
-    encoders.append(("x264", ["yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast"]))
+        encoders.append(("qsv", ["nv12", "-c:v", "h264_qsv", "-global_quality", str(config.QSV_QUALITY), "-preset", "medium",
+                                 "-profile:v", "high"]))
+    encoders.append(("x264", ["yuv420p", *X264]))
     err, ok = None, False
     head = f"fps={config.OUT_FPS},"
     # In pieces only with the encoder every piece can share (the hardware one is tried once first), a graph of the

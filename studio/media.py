@@ -515,8 +515,9 @@ def _fetch_hls_part(m3u8: str, headers: dict, out_dir: Path, stem: str, start: f
     cmd = ["ffmpeg", "-y", "-v", "error", "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
            "-i", str(small), "-ss", f"{seek:.3f}", "-t", f"{span:.3f}"]
     if exact:
-        # a cut at exactly the asked second: the picture has to be made again for that
-        cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac"]
+        # a cut at exactly the asked second: the picture has to be made again for that. It is made again once more
+        # when the clip is drawn, so this step keeps nearly all of it (16: finer than the clip itself)
+        cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "aac", "-b:a", "256k"]
     else:
         cmd += ["-c", "copy", "-avoid_negative_ts", "make_zero"]
     cmd += ["-f", "mp4", str(target)]

@@ -339,6 +339,16 @@ LINKEDIN_VERSION = (env("SULUCUT_LINKEDIN_VERSION") or "202611").strip()
 # ---------------------------------------------------------------- video
 MAX_SOURCE_HEIGHT = 1080
 OUT_W, OUT_H, OUT_FPS = 1080, 1920, 30
+# How finely clips are encoded. Lower CLIP_CRF is sharper and bigger (18 looks the same as the source to the eye; 23 is
+# ffmpeg's default); a slower CLIP_PRESET packs the same picture into fewer bytes but takes longer. QSV_QUALITY is the
+# same for Intel graphics, when the computer has them. Platforms re-encode what is posted, so the cleaner the upload,
+# the better the clip still looks after that.
+CLIP_CRF = int(env("SULUCUT_CLIP_CRF", "18"))
+CLIP_PRESET = (env("SULUCUT_CLIP_PRESET") or "faster").strip()
+QSV_QUALITY = int(env("SULUCUT_QSV_QUALITY", "19"))
+CLIP_AUDIO = (env("SULUCUT_CLIP_AUDIO") or "192k").strip()
+# Live streams are recorded at this height at least (or more when the style zooms in), when the stream has it
+LIVE_MIN_HEIGHT = int(env("SULUCUT_LIVE_MIN_HEIGHT", "1080"))
 
 
 # The release people are told about: the What's new pop-up (web/index.html WN_VER is the same string), the bell
