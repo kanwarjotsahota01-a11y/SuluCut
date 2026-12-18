@@ -295,6 +295,64 @@ header.nav nav a,header.nav .signin{white-space:nowrap}
 @media (max-width:1120px){header.nav .wrap{gap:12px}header.nav nav{gap:0;font-size:14px}header.nav nav a{padding:8px 9px}}
 @media (max-width:960px){.get{grid-template-columns:1fr}}
 @media (max-width:560px){.cta2 .btn{width:100%}}
+
+/* ---------- 3D look ---------- */
+.floor{position:absolute;left:-40%;right:-40%;bottom:0;height:min(460px,52vh);perspective:520px;perspective-origin:50% 0;pointer-events:none;z-index:0;
+  -webkit-mask-image:linear-gradient(to top,#000 0,#000 30%,transparent 92%);mask-image:linear-gradient(to top,#000 0,#000 30%,transparent 92%)}
+.floor i{position:absolute;inset:-60% 0 0;transform:rotateX(72deg);transform-origin:50% 100%;
+  background-image:linear-gradient(rgba(143,85,255,.55) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(56,189,248,.32) 1.5px,transparent 1.5px);
+  background-size:64px 64px;animation:floor 5s linear infinite}
+@keyframes floor{to{background-position:0 64px}}
+.reel{perspective:1100px;perspective-origin:50% 30%}
+.reel::before{content:"";position:absolute;left:50%;bottom:30px;width:min(720px,94%);height:150px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(123,53,255,.55),rgba(56,189,248,.18) 60%,transparent);filter:blur(18px);z-index:-1;pointer-events:none}
+.stage{display:flex;justify-content:center;align-items:flex-end;gap:inherit;width:100%;transform-style:preserve-3d;
+  transform:rotateX(var(--rx,6deg)) rotateY(var(--ry,0deg));transition:transform .6s var(--ease)}
+.stage.sway{animation:sway 9s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotateX(6deg) rotateY(-7deg)}50%{transform:rotateX(9deg) rotateY(7deg)}}
+.reel figure{transform-style:preserve-3d}
+.phone{border:0;padding:6px;transform-style:preserve-3d;
+  background:linear-gradient(150deg,#6B46D9 0%,#1B1440 22%,#07090F 45%,#07090F 70%,#1D3B5C 100%)}
+.phone video{border-radius:16px}
+.phone::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.16) 48%,rgba(255,255,255,.04) 56%,transparent 64%);
+  background-size:260% 100%;background-position:var(--gx,60%) 0;transition:background-position .6s var(--ease)}
+.reel figure:first-child .phone{animation:floatL 7s ease-in-out infinite}
+.reel figure.mid .phone{animation:floatM 6s ease-in-out infinite}
+.reel figure:last-child .phone{animation:floatR 7.5s ease-in-out infinite}
+@keyframes floatL{0%,100%{transform:translateZ(-70px) rotateY(26deg) translateY(0)}50%{transform:translateZ(-70px) rotateY(22deg) translateY(-12px)}}
+@keyframes floatM{0%,100%{transform:translateZ(40px) translateY(-6px)}50%{transform:translateZ(40px) translateY(-20px)}}
+@keyframes floatR{0%,100%{transform:translateZ(-70px) rotateY(-26deg) translateY(-4px)}50%{transform:translateZ(-70px) rotateY(-22deg) translateY(-16px)}}
+/* the highlighted words stand up as a block */
+h1{isolation:isolate}
+h1 .hl{position:relative;background:linear-gradient(180deg,#9563FF,#7B35FF 55%,#6A22F0)}
+h1 .hl::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#3E14A8;transform:translateY(.12em);z-index:-1}
+/* the main button too: it sits on an edge and presses down */
+.cta2{isolation:isolate}
+.cta2 .btn.primary{position:relative;transition:transform .12s ease,background-color .15s ease}
+.cta2 .btn.primary::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#3E14A8;transform:translateY(5px);z-index:-1;transition:transform .12s ease}
+.cta2 .btn.primary:active{transform:translateY(4px)}.cta2 .btn.primary:active::after{transform:translateY(1px)}
+/* cards turn towards the pointer, and flip up as they scroll in */
+.js .reveal.t3d{transform:perspective(900px) rotateX(16deg) translateY(34px);transform-origin:50% 100%}
+.js .reveal.t3d.in{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:opacity .8s var(--ease),transform .5s var(--ease)}
+.t3d .art,.t3d .mock{transform:translateZ(0)}
+.cell.t3d{background:linear-gradient(160deg,#1A1F2E,#151923 40%,#141725);border-color:#2B3247}
+.cell.t3d:hover{border-color:var(--brand-line)}
+/* the app screenshot lies back like a screen on a desk, and stands up as you scroll to it */
+.screen3d{perspective:1400px;perspective-origin:50% 0}
+.screen3d .shot,.js .screen3d .shot.reveal,.js .screen3d .shot.reveal.in{transform:rotateX(var(--tilt,18deg));transform-origin:50% 0;transition:opacity .8s var(--ease),transform .2s linear}
+@media (max-width:760px){
+  .floor{height:300px}.floor i{background-size:44px 44px}
+  @keyframes floatL{0%,100%{transform:translateZ(-50px) rotateY(22deg)}50%{transform:translateZ(-50px) rotateY(18deg) translateY(-8px)}}
+  @keyframes floatR{0%,100%{transform:translateZ(-50px) rotateY(-22deg)}50%{transform:translateZ(-50px) rotateY(-18deg) translateY(-8px)}}
+}
+@media (max-width:560px){
+  .reel{padding-left:0;padding-right:0}
+  .reel figure:not(.mid){display:flex;flex-basis:128px;margin:0 -46px}
+  .reel figure:not(.mid) figcaption{visibility:hidden}
+  .reel figure.mid{flex-basis:210px;position:relative;z-index:2}
+}
+@media (prefers-reduced-motion:reduce){.floor i,.stage.sway,.reel .phone{animation:none!important}.screen3d .shot,.js .screen3d .shot.reveal.in{transform:none}}
 </style>
 </head>
 <body>
@@ -315,11 +373,12 @@ header.nav nav a,header.nav .signin{white-space:nowrap}
     <div class="reveal" style="--d:.2s"><div class="cta2"><a class="btn primary" href="#get"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg>Get SuluCut free</a><a class="btn" href="https://github.com/kanwarjotsahota01-a11y/SuluCut">View on GitHub</a></div></div>
     <div class="notes reveal" style="--d:.28s"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg><span>Free and open source</span></span><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>Uses your own AI key</span><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>Runs on your own computer</span></div>
   </div></div>
-  <div class="reel">
+  <div class="floor" aria-hidden="true"><i></i></div>
+  <div class="reel"><div class="stage" id="stage">
     <figure class="reveal" style="--d:.1s"><div class="phone"><video src="/brand/demo-bounce.mp4" poster="/brand/demo-bounce.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Bounce</b><br>caption style</figcaption></figure>
     <figure class="mid reveal" style="--d:.18s"><div class="phone"><video src="/brand/demo-hype.mp4" poster="/brand/demo-hype.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Hype</b><br>caption style</figcaption></figure>
     <figure class="reveal" style="--d:.26s"><div class="phone"><video src="/brand/demo-clean.mp4" poster="/brand/demo-clean.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Clean</b><br>caption style</figcaption></figure>
-  </div>
+  </div></div>
   <p class="reel-note">The three caption styles, rendered by SuluCut itself.</p>
 </div>
 <div class="sized"><div class="plats">
@@ -362,7 +421,7 @@ header.nav nav a,header.nav .signin{white-space:nowrap}
   </div>
 </div></section>
 
-<section id="look" style="padding-top:0"><div class="wrap"><p class="kicker reveal">The app</p><h2 class="reveal">Everything in one place, <span>on your own computer.</span></h2><img class="shot reveal" src="/img/home.jpg" width="1680" height="988" alt="The SuluCut home page: paste a link and press Make clips" loading="lazy"></div></section>
+<section id="look" style="padding-top:0"><div class="wrap"><p class="kicker reveal">The app</p><h2 class="reveal">Everything in one place, <span>on your own computer.</span></h2><div class="screen3d"><img class="shot reveal" src="/img/home.jpg" width="1680" height="988" alt="The SuluCut home page: paste a link and press Make clips" loading="lazy"></div></div></section>
 
 <section id="features" style="padding-top:0"><div class="wrap">
   <p class="kicker reveal">Features</p>
@@ -486,6 +545,49 @@ document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
   try { await navigator.clipboard.writeText(b.previousElementSibling.textContent); b.textContent = "Copied"; } catch { b.textContent = "Press Ctrl+C"; getSelection().selectAllChildren(b.previousElementSibling); }
   setTimeout(() => b.textContent = "Copy", 1600);
 });
+</script>
+
+<script>
+// the 3D look: the phones turn with the pointer (or sway by themselves on a phone), cards lean towards the pointer,
+// and the app screenshot stands up as it scrolls into view. Nothing moves for people who asked for less motion.
+(() => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const stage = document.getElementById("stage");
+  document.querySelectorAll(".cell, .get .cell").forEach(c => c.classList.add("t3d"));
+  if (still || !stage) return;
+  const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const phones = [...stage.querySelectorAll(".phone")];
+  if (fine) {
+    const hero = document.querySelector(".hero");
+    hero.addEventListener("pointermove", e => {
+      const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+      stage.style.setProperty("--ry", (x * 16).toFixed(2) + "deg");
+      stage.style.setProperty("--rx", (6 - y * 10).toFixed(2) + "deg");
+      phones.forEach(p => p.style.setProperty("--gx", (50 - x * 80).toFixed(0) + "%"));
+    });
+    hero.addEventListener("pointerleave", () => { stage.style.removeProperty("--ry"); stage.style.removeProperty("--rx"); });
+    document.querySelectorAll(".t3d").forEach(c => {
+      c.addEventListener("pointermove", e => {
+        const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        c.style.setProperty("--ry", (x * 8).toFixed(2) + "deg"); c.style.setProperty("--rx", (-y * 8).toFixed(2) + "deg");
+      });
+      c.addEventListener("pointerleave", () => { c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); });
+    });
+  } else {
+    stage.classList.add("sway");
+  }
+  const screens = [...document.querySelectorAll(".screen3d")];
+  let ticking = false;
+  const tilt = () => {
+    ticking = false;
+    const h = innerHeight;
+    screens.forEach(s => { const t = s.getBoundingClientRect().top / h; s.style.setProperty("--tilt", Math.max(0, Math.min(22, (t - .15) * 34)).toFixed(1) + "deg"); });
+    const sy = Math.min(1, scrollY / (h * .8));
+    phones.forEach((p, i) => p.style.setProperty("--gx", (60 - sy * 60 + i * 8).toFixed(0) + "%"));
+  };
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(tilt); } }, {passive:true});
+  tilt();
+})();
 </script>
 </body>
 </html>
