@@ -116,8 +116,9 @@ def _startup():
     said = online.owner_from_settings()                      # Railway: your sign-in, from its Variables
     if said.startswith("error"):
         print(f"\n  SULUCUT_OWNER_EMAIL / SULUCUT_OWNER_PASSWORD were not used: {said[7:]}\n", flush=True)
-    elif config.RAILWAY and not said:
-        print("\n  Nobody can sign in yet: add SULUCUT_OWNER_EMAIL and SULUCUT_OWNER_PASSWORD in Railway, Variables.\n", flush=True)
+    elif config.CLOUD and not said:
+        print("\n  Nobody can sign in yet: add SULUCUT_OWNER_EMAIL and SULUCUT_OWNER_PASSWORD in "
+              + ("Railway, Variables" if config.RAILWAY else "Render, Environment") + ".\n", flush=True)
 
 
 # ================================================================ the gate: who is asking, and are they allowed

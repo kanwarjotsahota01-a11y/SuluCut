@@ -240,8 +240,9 @@ def can_install():
     """(can this copy update itself, and if not, why in plain words)."""
     if not ON:
         return False, "Update checks are switched off on this copy."
-    if config.RAILWAY:
-        return False, "Railway updates this SuluCut by itself each time there is a new version on GitHub."
+    if config.CLOUD:
+        where = "Railway" if config.RAILWAY else "Render"
+        return False, f"{where} updates this SuluCut by itself each time there is a new version on GitHub."
     if Path("/.dockerenv").exists():
         if config.env("SULUCUT_SELF_UPDATING") == "1":       # your Google Cloud server (deploy/google-cloud.sh)
             return False, "This server updates itself from GitHub every 30 minutes. To update right away, paste the Google Cloud line again and choose 2."

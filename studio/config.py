@@ -23,6 +23,9 @@ _load_dotenv()
 env = os.environ.get
 # Running on Railway (railway.com): its port, its link and its volume are used, and it is private (see railway.json)
 RAILWAY = bool(env("RAILWAY_ENVIRONMENT") or env("RAILWAY_PROJECT_ID"))
+# Running on Render (render.com): the same, with Render's port and link
+RENDER = env("RENDER", "").lower() == "true"
+CLOUD = RAILWAY or RENDER
 
 
 _kept: dict = {}
@@ -177,21 +180,22 @@ def user_dir(uid: str) -> Path:
 
 # ---------------------------------------------------------------- the site
 HOST = env("SULUCUT_HOST", "127.0.0.1")
-PORT = int((env("PORT") if RAILWAY else "") or env("SULUCUT_PORT") or "8765")
+PORT = int((env("PORT") if CLOUD else "") or env("SULUCUT_PORT") or "8765")
 # The link this computer is open on right now, while ONLINE-SULUCUT.bat runs (studio/online.py sets it, never by hand).
 # It switches sign-in on, and closes sign-up: only the owner and the people they added get in.
 ONLINE = env("SULUCUT_ONLINE", "").rstrip("/")
-_RAILWAY_URL = f"https://{env('RAILWAY_PUBLIC_DOMAIN')}" if RAILWAY and env("RAILWAY_PUBLIC_DOMAIN") else ""
+_RAILWAY_URL = (f"https://{env('RAILWAY_PUBLIC_DOMAIN')}" if RAILWAY and env("RAILWAY_PUBLIC_DOMAIN")
+                else (env("RENDER_EXTERNAL_URL") or "") if RENDER else "")
 PUBLIC_URL = (ONLINE or env("SULUCUT_PUBLIC_URL") or _RAILWAY_URL or f"http://127.0.0.1:{PORT}").rstrip("/")   # e.g. https://sulucut.com
 HTTPS = PUBLIC_URL.startswith("https://")
 SESSION_DAYS = int(env("SULUCUT_SESSION_DAYS", "30"))
 # Accounts are off by default: SuluCut opens straight into the dashboard, with no sign-in, which is what you want
 # on your own computer. On a server that other people can reach, set SULUCUT_ACCOUNTS=1: everyone then signs up
 # and signs in, and each person only sees their own videos.
-ACCOUNTS = env("SULUCUT_ACCOUNTS", "1" if RAILWAY else "0") == "1" or bool(ONLINE)
+ACCOUNTS = env("SULUCUT_ACCOUNTS", "1" if CLOUD else "0") == "1" or bool(ONLINE)
 # A private SuluCut (SULUCUT_PRIVATE=1, as on your own Google Cloud server): sign-up is closed, so only the owner and
 # the people they add (python -m studio.online) get in. ONLINE-SULUCUT.bat is always private.
-PRIVATE = env("SULUCUT_PRIVATE", "1" if RAILWAY else "0") == "1" or bool(ONLINE)
+PRIVATE = env("SULUCUT_PRIVATE", "1" if CLOUD else "0") == "1" or bool(ONLINE)
 
 
 def github_repo(root: Path = ROOT) -> str:
