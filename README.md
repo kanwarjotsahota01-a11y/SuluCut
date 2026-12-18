@@ -45,6 +45,11 @@ service, paste your key and press **Save**.
 Keep SuluCut in a short folder that stays put (`C:\SuluCut`, `~/sulucut`): long folder paths stop the speech model
 from loading on Windows.
 
+**Updates come by themselves on every device.** SuluCut looks for a new version every minute. When there is one, press
+**Update now** (Settings → Updates), or switch on **Update automatically**. This works for the `.exe`, the ZIP and a
+git copy alike: the new files come straight from GitHub, and your videos, clips, keys and settings stay as they are. If a
+new version doesn't start, the one you had is put back.
+
 ### From the code (to use Update now in the dashboard)
 
 ```bash
