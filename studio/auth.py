@@ -182,7 +182,7 @@ def user_ids() -> list:
 
 
 def signup_open():
-    if config.ONLINE:
+    if config.PRIVATE:
         raise AuthError("This SuluCut is private. Ask its owner to add you.")
 
 

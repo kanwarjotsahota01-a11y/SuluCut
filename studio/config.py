@@ -184,6 +184,9 @@ SESSION_DAYS = int(env("SULUCUT_SESSION_DAYS", "30"))
 # on your own computer. On a server that other people can reach, set SULUCUT_ACCOUNTS=1: everyone then signs up
 # and signs in, and each person only sees their own videos.
 ACCOUNTS = env("SULUCUT_ACCOUNTS", "0") == "1" or bool(ONLINE)
+# A private SuluCut (SULUCUT_PRIVATE=1, as on your own Google Cloud server): sign-up is closed, so only the owner and
+# the people they add (python -m studio.online) get in. ONLINE-SULUCUT.bat is always private.
+PRIVATE = env("SULUCUT_PRIVATE", "0") == "1" or bool(ONLINE)
 
 
 def github_repo(root: Path = ROOT) -> str:

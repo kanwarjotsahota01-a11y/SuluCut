@@ -66,6 +66,7 @@ def main() -> int:
                 ("updating without waiting for videos", ["tests/test_update_now.py"]),
                 ("updating a copy from the .exe or the ZIP, with no git", ["tests/test_update_files.py"]),
                 ("Clean up: what takes the room, freeing it, clips never touched", ["tests/test_clean.py"]),
+                ("a private server (Google Cloud): owner and friends only", ["tests/test_private.py"]),
                 ("ONLINE-SULUCUT.bat: a link to this PC, with sign-in, private again after", ["tests/test_online.py"]),
                 ("Auto full screen: each shot gets the layout that fills the screen", ["tests/test_smart.py"]),
                 ("no limits by default", ["tests/test_limits.py"]),

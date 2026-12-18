@@ -140,6 +140,27 @@ PC is on. Close the window (or press Ctrl+C) and SuluCut is private again.
   window, and send them the password it shows. They see only their own videos, but use this PC and your AI key.
 - Use a strong password: anyone with the link and your password gets into your SuluCut.
 
+### Your own SuluCut on Google Cloud (always on, no PC needed)
+
+Open [Google Cloud Shell](https://shell.cloud.google.com) (signed in with your Google account), paste this line and
+press Enter:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/kanwarjotsahota01-a11y/SuluCut/main/deploy/google-cloud.sh)
+```
+
+It makes a server of your own in your Google Cloud project, with a fixed `https://…sslip.io` link that works all the
+time, on any device. Before anything costs money it shows the price and waits for your **yes**: about $58 a month for
+the standard size (2 processors, 8 GB) or $34 for the small one (2 shared processors, 4 GB), billed by Google. New
+Google Cloud accounts get a free trial ($300 to use in 90 days), so the first 90 days cost nothing.
+
+- It's private: you choose your email and password at the end, and only friends you add can sign in.
+- It updates itself from GitHub every 30 minutes. Live recordings carry on through updates.
+- Paste the same line again any time to add friends, update now, pause the server (most of the cost stops), or
+  delete it all.
+- YouTube refuses data-center servers more often than home PCs. If it does, add your YouTube sign-in in
+  **Settings, Updates** (cookies.txt).
+
 ### When YouTube refuses a video or a live stream
 
 YouTube changes often, and needs a small helper program (Deno) on the computer. SuluCut brings it along with its other

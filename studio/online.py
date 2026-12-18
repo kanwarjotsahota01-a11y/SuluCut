@@ -339,20 +339,26 @@ def _show(link: str):
     print("  ============================================================")
 
 
+def _server() -> bool:
+    """Running on a server that is always online (your Google Cloud SuluCut): only the people part of the menu."""
+    return config.env("SULUCUT_PRIVATE") == "1" and not config.ONLINE
+
+
 def _menu() -> int:
     from . import auth
     while True:
-        print("\n  SuluCut online\n\n   1  Go online\n   2  Add a friend\n   3  Remove a friend\n   4  Change my email or password\n   5  Close")
+        print("\n  SuluCut " + ("people" if _server() else "online") + "\n\n" + ("" if _server() else "   1  Go online\n")
+              + "   2  Add a friend\n   3  Remove a friend\n   4  Change my email or password\n   5  Close")
         pick = input("\n  Type a number and press Enter: ").strip()
         try:
-            if pick == "1":
+            if pick == "1" and not _server():
                 go_online()
             elif pick == "2":
                 email = input("  Friend's email: ").strip()
                 name = input("  Friend's name: ").strip()
                 password = add_friend(email, name)
                 print(f"\n  Added. Send your friend these, with the link:\n\n     Email:     {email.lower()}\n     Password:  {password}\n"
-                      "\n  They see only their own videos, but use this PC and your AI key.")
+                      "\n  They see only their own videos, but use " + ("this server" if _server() else "this PC") + " and your AI key.")
             elif pick == "3":
                 here = [f for f in friends() if not f.disabled]
                 if not here:
@@ -372,9 +378,13 @@ def _menu() -> int:
             print(f"\n  {e}")
 
 
-def main() -> int:
+def main(argv=None) -> int:
     db.init()
+    argv = sys.argv[1:] if argv is None else argv
     try:
+        if argv[:1] == ["owner"]:            # the first sign-in of a new server: python -m studio.online owner
+            _ask_owner()
+            return 0
         return _menu()
     except (KeyboardInterrupt, EOFError):
         return 0

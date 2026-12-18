@@ -28,6 +28,7 @@ jobs:
           python tests/test_update_now.py
           python tests/test_update_files.py
           python tests/test_clean.py
+          python tests/test_private.py
           python tests/test_speech.py
           python tests/test_roman.py
           python tests/test_smart.py
@@ -45,3 +46,40 @@ jobs:
           python -m studio.server &
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8765/healthz && exit 0; sleep 1; done
           exit 1
+
+  # The server the Google Cloud script makes (deploy/google-cloud.sh): the Docker image, private, with the recorder.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: The Docker image builds and starts privately, as on Google Cloud
+        run: |
+          cat > .env <<ENV
+          SULUCUT_DOMAIN=localhost
+          POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          COMPOSE_PROFILES=recorder
+          SULUCUT_RECORDER=1
+          SULUCUT_ACCOUNTS=1
+          SULUCUT_PRIVATE=1
+          SULUCUT_SELF_UPDATING=1
+          SULUCUT_FETCH_MODEL=0
+          ENV
+          sed -i 's/^ *//' .env
+          mkdir -p secrets
+          docker compose build app
+          docker compose up -d
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8765/healthz && break; sleep 3; done
+          curl -fs http://127.0.0.1:8765/healthz
+          docker compose ps
+      - name: Only the owner and their friends get in
+        run: |
+          docker compose exec -T app python -c "from studio import db, online; db.init(); online.set_owner('me@example.com', 'my-own-password-42')"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"email":"me@example.com","password":"my-own-password-42"}' http://127.0.0.1:8765/api/auth/login)
+          [ "$code" = 200 ] || { echo "the owner couldn't sign in: $code"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"email":"x@example.com","password":"a-long-password-123","name":"X"}' http://127.0.0.1:8765/api/auth/signup)
+          [ "$code" -ge 400 ] || { echo "a stranger could sign up: $code"; exit 1; }
+          docker compose exec -T app python -c "import studio.online as o, sys; sys.exit(0 if o._server() else 1)"
+          echo "private server OK"
+      - if: failure()
+        run: docker compose logs --tail=80

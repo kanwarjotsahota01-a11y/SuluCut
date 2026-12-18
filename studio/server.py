@@ -201,7 +201,7 @@ class Gate:
             user = None if path in ("/login", "/signup") else user
         if user and path in ("/login", "/signup"):
             return await deny(303, "", redirect="/app")
-        if config.ONLINE and path in ("/", "/signup"):          # opened from home for a few people: nothing to advertise
+        if config.PRIVATE and path in ("/", "/signup"):         # a private SuluCut for a few people: nothing to advertise
             return await deny(303, "", redirect="/app" if user else "/login")
         scope.setdefault("state", {})["user"] = user
         if user and path in ("/api/upload", "/api/upload/start") and method == "POST":
@@ -674,7 +674,7 @@ def favicon():
 def public_config():
     from . import mailer
     return {"google": auth.google_ready(), "mail": mailer.ready(), "verify_email": config.VERIFY_EMAIL,
-            "online": config.ONLINE, "signup": not config.ONLINE}
+            "online": config.ONLINE, "signup": not config.PRIVATE}
 
 
 def _signed_in(request: Request, user, first: bool, redirect=None):
