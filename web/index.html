@@ -2199,6 +2199,17 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .tpe-tabs{margin-bottom:14px}
 .tpe-sec{padding:0 0 16px;margin-bottom:16px;border-bottom:1px solid var(--line)}.tpe-sec:last-child{border-bottom:0}
 .tpe-sec h4{margin:0 0 10px;font-size:13px}
+.lenpre{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.lenpre .chip[aria-pressed="true"]{background:var(--brand);color:#fff}
+.vir{margin-top:6px;display:grid;gap:4px}.vir-row{display:grid;grid-template-columns:150px 1fr 30px;gap:8px;align-items:center;font-size:12px;color:var(--dim)}
+.vir-row i{display:block;height:6px;border-radius:3px;background:var(--muted)}.vir-row i b{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.vir small{color:var(--dim);font-size:11px}
+.cw-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.cw{margin-top:8px;padding:10px;border-radius:12px;background:var(--muted)}
+.cw-tools,.cw-foot{display:flex;align-items:center;gap:6px}.cw-tools small{color:var(--dim)}.cw-foot{margin-top:8px}
+.cw-list{max-height:280px;overflow:auto;display:grid;gap:4px;margin-top:6px}
+.cw-row{display:grid;grid-template-columns:52px minmax(0,1fr) 64px 64px 28px 28px 28px;gap:4px;align-items:center}
+.cw-row input{height:30px;padding:0 6px;font-size:13px}.cw-go{border:0;background:transparent;color:var(--dim);font-size:12px;cursor:pointer;text-align:left}
+.cw-go:hover{color:var(--accent)}.cw.rtl .cw-w{direction:rtl;font-family:'pcf Noto Sans Arabic ExtraBold',sans-serif}
+@media (max-width:760px){.cw-row{grid-template-columns:44px minmax(0,1fr) 54px 54px 26px 26px 26px}}
 .tpe-anims,.tpe-lays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tpe-lays{grid-template-columns:repeat(3,minmax(0,110px))}
 .tpe-opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;min-width:0;transition:border-color .15s ease,background-color .15s ease}
 .tpe-opt:hover{border-color:var(--brand)}.tpe-opt.on{border-color:var(--brand);background:var(--brand-soft)}
@@ -3812,7 +3823,9 @@ function drawAdd(variant) {
         ${stepper("o_max", "How many", cr?.max_clips ?? 6, 1, 50, 1, "")}
         ${stepper("o_min", "Shortest", cr?.min_len ?? 15, 5, 120, 5, "s")}
         ${stepper("o_maxlen", "Longest", cr?.max_len ?? 60, 10, 180, 5, "s")}
-      </div></div>
+        ${stepper("o_minvir", "Lowest virality", 0, 0, 100, 5, "")}
+      </div><div class="lenpre" role="group" aria-label="Clip length presets">${[[10, 15], [15, 30], [30, 45], [45, 60], [60, 90]].map(([a, b]) =>
+        `<button type="button" class="chip" data-act="lenpre" data-a="${a}" data-b="${b}">${a}–${b} s</button>`).join("")}</div></div>
       ${langSeg(c?.lang || "auto")}
       <div class="ob o3"><label class="f"><span class="ot" style="margin:0">Big text on every clip <span style="font-weight:400">(optional)</span></span>
         <input id="o_hook" maxlength="60" autocomplete="off" value="${esc(c?.hook_text || "")}" placeholder="Left empty, the AI writes a different one for each clip" aria-label="Big text on every clip"></label></div>
@@ -3925,6 +3938,7 @@ const langItems = () => [{v: "", label: "Auto (as spoken)", icon: "chat"}, ...Ob
 function jobOptions() {
   const n = id => { const v = $(id)?.value ?? ""; return v === "" ? null : Number(v); };     // a streamer's page has no options here
   const o = {max_clips:n("#o_max"), min_len:n("#o_min"), max_len:n("#o_maxlen")};      // the quality follows the style
+  if (n("#o_minvir")) o.min_virality = n("#o_minvir");     // clips scored lower than this are left out
   if ($("#o_tpl")?.value) o.template = $("#o_tpl").value;
   if ($("#o_camp")?.value) o.campaign = $("#o_camp").value;
   if ($("#o_hook")) { o.hook_text = $("#o_hook").value.trim(); o.description_text = $("#o_desc").value.trim(); }
@@ -5901,6 +5915,10 @@ function tplCap(look, o = {}) {
 // grows to its pop size in 90 ms and settles in the next 110 ms, then shrinks back once said; Fill colours each word
 // in as it's said; Box puts the box behind the word being said.
 const ease = x => 1 - (1 - Math.max(0, Math.min(1, x))) ** 2;
+const VIR_LABELS = {hook: "Hook strength", clarity: "Topic clarity", entertainment: "Entertainment value", dialogue: "Dialogue relevance",
+  energy: "Audio energy", visual: "Visual interest", context: "Context completeness", pacing: "Pacing", standalone: "Standalone comprehension"};
+const TPL_APPEAR = ["bounce", "type", "fade", "slide", "impact"];          // templates.APPEAR: words show up as said
+const TPL_RAINBOW = ["FF3B30", "FF9500", "FFE600", "34C759", "22D3EE", "3B82F6", "A855F7", "FF4FD8"];
 const lerp = (a, b, x) => a + (b - a) * ease(x);
 function mixHex(a, b, x) {
   const p = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
@@ -5917,8 +5935,28 @@ function tplAnim(cap, c, within) {
     } else if (c.anim === "fill") {
       if (j < i) col = c.hi; else if (j === i) col = mixHex(base, c.hi, u / .12);
     } else if (c.anim === "box" && j === i) { box = true; sc = u < .08 ? lerp(.92, 1, u / .08) : 1; }
-    s.style.color = "#" + col; s.style.transform = sc === 1 ? "" : `scale(${sc.toFixed(3)})`;
-    s.classList.toggle("bx", box); s.style.background = box ? "#" + c.hi : "";
+    // the Pro animations (render.build_ass draws the same in the clip)
+    let op = 1, ty = 0, rot = 0, clip = "", glow = "";
+    if (c.anim === "karaoke") { if (j < i) col = c.hi; else if (j === i) clip = "sweep"; }
+    else if (c.anim === "glow" && j === i) { col = "FFFFFF"; sc = pop; glow = `0 0 .25em #${c.hi},0 0 .5em #${c.hi}`; }
+    else if (c.anim === "rainbow" && j <= i) { col = TPL_RAINBOW[j % TPL_RAINBOW.length]; if (j === i) sc = u < .09 ? lerp(.94, pop, u / .09) : pop - .04; }
+    else if (TPL_APPEAR.includes(c.anim)) {
+      if (j > i) op = 0;
+      else if (j === i) {
+        col = c.hi; const k = Math.min(1, u / .22);
+        if (c.anim === "bounce") { ty = lerp(-.6, 0, k); sc = u < .22 ? lerp(.8, 1.08, k) : 1; }
+        else if (c.anim === "slide") { ty = lerp(.45, 0, k); op = k; }
+        else if (c.anim === "fade") op = Math.min(1, u / .28);
+        else if (c.anim === "impact") { sc = u < .11 ? lerp(1.85, pop, u / .11) : pop; rot = u < .11 ? lerp(-8, 0, u / .11) : 0; op = u < .11 ? lerp(.55, 1, u / .11) : 1; }
+        else if (c.anim === "type") clip = `inset(0 ${((1 - Math.min(1, u / .35)) * 100).toFixed(0)}% 0 0)`;
+      }
+    }
+    s.style.color = "#" + col;
+    s.style.transform = sc === 1 && !ty && !rot ? "" : `translateY(${ty.toFixed(3)}em) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+    s.style.opacity = op === 1 ? "" : op.toFixed(2); s.style.textShadow = glow;
+    if (clip === "sweep") { const k = (Math.min(1, u / .4) * 100).toFixed(0); s.style.background = `linear-gradient(90deg,#${c.hi} ${k}%,#${base} ${k}%)`; s.style.webkitBackgroundClip = "text"; s.style.color = "transparent"; s.style.clipPath = ""; }
+    else { s.style.webkitBackgroundClip = ""; s.style.clipPath = clip; }
+    s.classList.toggle("bx", box); if (clip !== "sweep") s.style.background = box ? "#" + c.hi : "";
   });
 }
 // A 9:16 picture of a style, drawn in the browser with the server's own geometry (campGeo). Sized in cqw, so the
@@ -6731,6 +6769,14 @@ function drawClipDlg(full) {
         ${["done", "error"].includes(c.status) ? `<div class="ce3-f"><label>Style</label><div class="ce3-tpl">${tplChip("cd_tpl", tplOf(c.template) ? c.template : "", {made: !tplOf(c.template)})}
           <button class="btn sm primary" data-act="cdremake" hidden>${ic("scissors")}Make again</button></div>
           ${c.soft ? `<p class="hq-note">${ic("warn")}This video is low quality, so the zoomed-in part may look soft.</p>` : ""}</div>` : ""}
+        ${c.virality ? `<details class="ce3-f"><summary>Virality potential <b>${c.virality.score}</b>/100</summary><div class="vir">${Object.entries(c.virality.parts).map(([k, v]) =>
+          `<div class="vir-row"><span>${esc(VIR_LABELS[k] || k)}${k === "visual" && !c.virality.measured_visual ? " (not measured)" : ""}</span><i><b style="width:${v}%"></b></i><span>${v}</span></div>`).join("")}
+          <small>${esc(c.virality.note)}</small></div></details>` : ""}
+        ${c.status === "done" ? `<div class="ce3-f"><label>Captions${c.hand_captions ? " <small>corrected by hand</small>" : ""}</label>
+          <div class="cw-bar"><button type="button" class="btn sm" data-act="cwopen">${ic("chat")}Edit words</button>
+          <span class="grow"></span><a class="btn sm ghost" href="/api/jobs/${j.id}/clips/${esc(c.id)}/captions.srt">SRT</a>
+          <a class="btn sm ghost" href="/api/jobs/${j.id}/clips/${esc(c.id)}/captions.vtt">VTT</a>
+          <a class="btn sm ghost" href="/api/jobs/${j.id}/clips/${esc(c.id)}/captions.json">JSON</a></div><div id="capedit"></div></div>` : ""}
         <div class="ce3-line"></div>
         <div id="dposts"></div>
         ${c.status !== "done" ? `<p class="ce2-note">${c.status === "error" ? "This clip couldn't be made, so it can't be posted." : "It can be posted once it's made."}</p>` : postSoon() ? soonBox() : accs.length ? (accs.every(gone) ? `<p class="ce2-note">It's going to every account you have.</p>` : `
@@ -6748,6 +6794,37 @@ function drawClipDlg(full) {
   D.sig = sig;
   put($("#dposts"), c.status === "done" ? clipWhere(c, true) : "");
 }
+// The caption editor: every word the clip's captions are drawn with, its text and its time (seconds from the clip's
+// start). Change a word, its timing, split one into two or join two; Undo and Redo step through the changes. Save
+// makes the clip again with exactly these words (render.build_ass draws them; nothing is guessed).
+function cwDraw() {
+  const E = D.cw, box = $("#capedit"); if (!E || !box) return;
+  const n = v => (v - E.start).toFixed(2);
+  box.innerHTML = `<div class="cw${E.rtl ? " rtl" : ""}">
+    <div class="cw-tools"><button type="button" class="btn sm ghost" data-act="cwundo" ${E.past.length ? "" : "disabled"}>Undo</button>
+      <button type="button" class="btn sm ghost" data-act="cwredo" ${E.next.length ? "" : "disabled"}>Redo</button>
+      <span class="grow"></span><small>${E.words.length} words${E.hand ? " · corrected" : ""}</small></div>
+    <div class="cw-list">${E.words.map((w, i) => `<div class="cw-row" data-i="${i}">
+      <button type="button" class="cw-go" data-act="cwseek" data-i="${i}" title="Play from this word">${n(w.s)}</button>
+      <input class="cw-w" data-cw="w" data-i="${i}" value="${esc(w.w)}" dir="auto" aria-label="Word ${i + 1}">
+      <input class="cw-t" data-cw="s" data-i="${i}" type="number" step="0.05" value="${n(w.s)}" aria-label="Starts">
+      <input class="cw-t" data-cw="e" data-i="${i}" type="number" step="0.05" value="${n(w.e)}" aria-label="Ends">
+      <button type="button" class="btn icon ghost sm" data-act="cwsplit" data-i="${i}" title="Split (type a space in the word first)">÷</button>
+      <button type="button" class="btn icon ghost sm" data-act="cwmerge" data-i="${i}" title="Join with the next word" ${i < E.words.length - 1 ? "" : "disabled"}>+</button>
+      <button type="button" class="btn icon ghost sm" data-act="cwdel" data-i="${i}" title="Remove">×</button></div>`).join("")}</div>
+    <div class="cw-foot">${E.hand ? `<button type="button" class="btn sm ghost" data-act="cwreset">Back to what was heard</button>` : ""}<span class="grow"></span>
+      <button type="button" class="btn sm ghost" data-act="cwclose">Cancel</button>
+      <button type="button" class="btn sm primary" data-act="cwsave">${ic("scissors")}Save and re-make</button></div></div>`;
+}
+function cwKeep() { const E = D.cw; E.past.push(JSON.stringify(E.words)); E.next = []; if (E.past.length > 100) E.past.shift(); }
+document.addEventListener("change", e => {
+  const t = e.target.closest?.("[data-cw]"); if (!t || !D.cw) return;
+  const E = D.cw, w = E.words[Number(t.dataset.i)], k = t.dataset.cw; if (!w) return;
+  cwKeep();
+  if (k === "w") w.w = t.value.trim();
+  else { const v = Number(t.value); if (Number.isFinite(v)) w[k] = Math.round((E.start + v) * 100) / 100; }
+  cwDraw();
+});
 // The clip as it will look with the changes, drawn over its own cover frame: the video band where the layout puts it,
 // the big text, the captions in their style, and the campaign's logo. Same geometry the server draws with.
 function cdVal(c, k) { return D.draft[k] ?? c[k]; }
@@ -7642,6 +7719,38 @@ document.addEventListener("click", async e => {
         toast(r?.paused ? `Scheduled for ${when(dt.getTime() / 1000)}, but posting is paused.` : `Scheduled for ${when(dt.getTime() / 1000)}`, r?.paused ? "" : "ok");
       }
       return tick();
+    }
+    if (a === "lenpre") { $("#o_min").value = d.a; $("#o_maxlen").value = d.b; $$(".lenpre .chip").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
+    if (a?.startsWith("cw")) {                                   // the caption editor
+      const E = D.cw, i = Number(d.i);
+      if (a === "cwopen") {
+        const r = await api(`/api/jobs/${D.jid}/clips/${D.cid}/words`);
+        if (!r.words?.length) return toast("This clip has no captions to edit. Make it again with captions on first.", "bad");
+        D.cw = {...r, words: r.words.map(w => ({...w})), past: [], next: []}; return cwDraw();
+      }
+      if (!E) return;
+      if (a === "cwclose") { D.cw = null; return put($("#capedit"), ""); }
+      if (a === "cwseek") { const v = $("#stage video"); if (v) { v.currentTime = Math.max(0, E.words[i].s - E.start); v.play(); } return; }
+      if (a === "cwundo" && E.past.length) { E.next.push(JSON.stringify(E.words)); E.words = JSON.parse(E.past.pop()); return cwDraw(); }
+      if (a === "cwredo" && E.next.length) { E.past.push(JSON.stringify(E.words)); E.words = JSON.parse(E.next.pop()); return cwDraw(); }
+      if (a === "cwdel") { cwKeep(); E.words.splice(i, 1); return cwDraw(); }
+      if (a === "cwmerge" && E.words[i + 1]) { cwKeep(); const x = E.words[i], y = E.words[i + 1]; E.words.splice(i, 2, {w: `${x.w} ${y.w}`, s: x.s, e: y.e}); return cwDraw(); }
+      if (a === "cwsplit") {
+        const w = E.words[i], parts = w.w.split(/\s+/).filter(Boolean);
+        if (parts.length < 2) return toast("Type a space where the word should split, then press ÷.", "bad");
+        cwKeep(); const tot = parts.reduce((t, p) => t + p.length, 0); let at = w.s;
+        E.words.splice(i, 1, ...parts.map(p => { const d = (w.e - w.s) * p.length / tot, o = {w: p, s: Math.round(at * 100) / 100, e: Math.round((at + d) * 100) / 100}; at += d; return o; }));
+        return cwDraw();
+      }
+      if (a === "cwreset") {
+        if (!await ask("Go back to the captions as heard?", "Your corrections to this clip's words are dropped and it is made again.", "Go back")) return;
+        await send(`/api/jobs/${D.jid}/clips/${D.cid}/render`, {cap_words: null}); D.cw = null; toast("Making it again with the words as heard.", "ok"); await tick(); return drawClipDlg(true);
+      }
+      if (a === "cwsave") {
+        await send(`/api/jobs/${D.jid}/clips/${D.cid}/render`, {cap_words: E.words}); D.cw = null;
+        toast("Making it again with your words. Posts wait for the new version.", "ok"); await tick(); return drawClipDlg(true);
+      }
+      return;
     }
     if (a === "remake") {
       const body = {}; $$("#clipdlg [data-f]").forEach(i => {

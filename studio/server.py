@@ -30,7 +30,7 @@ except Exception:  # noqa: BLE001 - not there: Fix YouTube puts it back, and it 
 from . import admin as admins
 from . import campaigns, discover, rising
 from . import account, load, online, shortcut, updates
-from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, jobs, live, media, posting,
+from . import (accounts, ai, alerts, auth, brain, captions, config, creators, ctx, db, jobs, live, media, posting,
                profiles, render, safe, templates, transcribe, usage)
 
 from . import tools as _tools  # noqa: E402
@@ -1424,6 +1424,34 @@ def _clip_or_404(jid: str, cid: str):
     if not clip:
         raise HTTPException(404, "No such clip")
     return job, clip
+
+
+@app.get("/api/jobs/{jid}/clips/{cid}/words")
+def clip_words(jid: str, cid: str):
+    """The words a clip's captions are drawn with (times in seconds of the whole video), for the caption editor."""
+    job, clip = _clip_or_404(jid, cid)
+    words = clip.get("cap_words") or clip.get("drawn_words") or []
+    return {"words": words, "hand": bool(clip.get("cap_words")), "start": clip["start"], "end": clip["end"],
+            "script": captions.script_of(words), "rtl": captions.script_of(words) == "ur"}
+
+
+@app.get("/api/jobs/{jid}/clips/{cid}/captions.{kind}")
+def clip_caption_file(jid: str, cid: str, kind: str):
+    """The clip's captions as a file: SRT, WebVTT (each word timed) or JSON, timed from the clip's own start."""
+    job, clip = _clip_or_404(jid, cid)
+    if kind not in ("srt", "vtt", "json"):
+        raise HTTPException(404, "Captions come as .srt, .vtt or .json")
+    words = captions.relative(clip.get("cap_words") or clip.get("drawn_words") or [], clip["start"])
+    if not words:
+        raise HTTPException(404, "This clip has no captions yet. Make it (or make it again) first.")
+    body = {"srt": captions.to_srt, "vtt": captions.to_vtt}.get(kind)
+    text = body(words) if body else captions.to_json(words, clip=clip.get("title") or clip.get("hook") or "",
+                                                     duration=round(clip["end"] - clip["start"], 2),
+                                                     script=captions.script_of(words) or "latin")
+    name = re.sub(r"[^A-Za-z0-9\- ]+", "", (clip.get("title") or clip.get("hook") or "clip"))[:60].strip() or "clip"
+    media_type = {"srt": "application/x-subrip", "vtt": "text/vtt", "json": "application/json"}[kind]
+    return Response(text, media_type=media_type + "; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.{kind}"', "Cache-Control": "no-store"})
 
 
 @app.put("/api/jobs/{jid}/clips/{cid}/text")

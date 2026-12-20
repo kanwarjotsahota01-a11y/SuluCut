@@ -19,7 +19,12 @@ FONTS = {"Poppins ExtraBold": "Poppins-ExtraBold.ttf", "Poppins Black": "Poppins
          "Luckiest Guy": "LuckiestGuy-Regular.ttf", "Lilita One": "LilitaOne-Regular.ttf", "Titan One": "TitanOne-Regular.ttf",
          "Permanent Marker": "PermanentMarker-Regular.ttf", "Righteous": "Righteous-Regular.ttf"}
 # how the word being said stands out: grows in its colour, sits in a box of that colour, the said words fill with it, or nothing
-ANIMS = {"pop": "Pop", "box": "Box", "fill": "Fill", "none": "Plain"}
+ANIMS = {"pop": "Pop", "box": "Box", "fill": "Fill", "none": "Plain",
+         # the Pro animations (V2): each moves the words in its own way in the finished video, not only in the preview
+         "bounce": "Bounce in", "karaoke": "Karaoke sweep", "type": "Typewriter", "fade": "Fade in", "slide": "Slide up",
+         "glow": "Neon glow", "rainbow": "Rainbow", "impact": "Impact slam"}
+# the animations where a word only shows up once it is said (the others show the whole line, then light each word)
+APPEAR = ("bounce", "type", "fade", "slide", "impact")
 # how the heading comes in and goes out, and how fast; which side its box keeps to
 HOOK_IN = ("none", "fade", "pop", "zoom", "down", "up", "bounce", "words")
 HOOK_OUT = ("none", "fade", "pop", "zoom", "up", "down")
@@ -122,6 +127,66 @@ BUILTIN = [
                                                      hook={"bgc": "FFFFFF", "color": "0E1014", "font": "Poppins ExtraBold", "size": 84,
                                                            "r": 4, "in": "none", "y": 13}, layout="crop")},
 ]
+
+# --- SuluCut V2 Pro captions: 20 ready-made looks, each drawn differently in the finished clip (its own animation,
+# font, colours and size), not just a new name on an old look ---
+def _pro(pid, name, cap, hook=None, layout="smart", fill=None, about=""):
+    return {"id": "p-" + pid, "name": name, "pro": True, "look": _look(cap, layout=layout, hook=hook, fill=fill)}, ("p-" + pid, about)
+
+
+_PRO = [
+    _pro("viral-hype", "Viral Hype", {"anim": "impact", "font": "Anton", "size": 160, "hi": "FFE600", "key": "FF3B30", "outline": 11, "per": 2},
+         {"bgc": "FFE600", "color": "0E1014", "in": "pop", "rot": -3, "r": 12, "y": 17}, about="loud viral moments, reactions"),
+    _pro("bold-bounce", "Bold Bounce", {"anim": "bounce", "font": "Poppins Black", "size": 140, "hi": "38BDF8", "outline": 9, "per": 3},
+         {"in": "bounce", "y": 17}, about="everyday clips with energy"),
+    _pro("gaming-pro", "Gaming Pro", {"anim": "glow", "font": "Bangers", "size": 150, "hi": "22D3EE", "key": "A3E635", "outline": 8, "per": 2},
+         {"bgc": "7C3AED", "color": "FFFFFF", "in": "bounce", "rot": 3, "r": 14, "y": 17}, about="gaming, streams, clutch plays"),
+    _pro("clean-minimal", "Clean Minimal", {"anim": "fade", "font": "Poppins ExtraBold", "size": 84, "outline": 0, "shadow": True,
+                                            "upper": False, "per": 5, "y": 76}, {"show": False}, about="calm, minimal, storytelling"),
+    _pro("cinematic-white", "Cinematic White", {"anim": "slide", "font": "Bebas Neue", "size": 112, "outline": 3, "shadow": True, "per": 4, "y": 82},
+         {"bg": False, "color": "FFFFFF", "font": "Bebas Neue", "size": 146, "outline": 4, "upper": True, "y": 17, "out": "fade", "speed": "slow"},
+         layout="crop", about="cinematic, travel, film"),
+    _pro("premium-yellow", "Premium Yellow", {"anim": "pop", "font": "Poppins ExtraBold", "size": 132, "hi": "FFD400", "key": "FFD400", "outline": 8,
+                                              "per": 3, "pop": 116}, {"bgc": "FFD400", "color": "0E1014", "y": 17, "in": "zoom"},
+         about="classic creator captions, yellow highlight"),
+    _pro("karaoke-glow", "Karaoke Glow", {"anim": "karaoke", "font": "Lilita One", "size": 130, "hi": "FF4FD8", "outline": 9, "per": 4, "upper": False},
+         {"bgc": "0E1014", "color": "FF4FD8", "r": 60, "in": "zoom", "y": 17}, layout="zoom", fill="140A1F", about="music, singing, fun"),
+    _pro("single-word", "Single Word", {"anim": "impact", "font": "Luckiest Guy", "size": 190, "hi": "FFFFFF", "outline": 12, "per": 1, "y": 62},
+         {"show": False}, layout="crop", about="one huge word at a time, fast moments"),
+    _pro("word-pop", "Word Pop", {"anim": "pop", "font": "Titan One", "size": 136, "hi": "4ADE80", "key": "FFE600", "outline": 10, "per": 2, "pop": 120},
+         {"in": "pop", "y": 17}, about="playful pop, comedy"),
+    _pro("podcast-pro", "Podcast Pro", {"anim": "fill", "font": "Poppins ExtraBold", "size": 92, "hi": "7DD3FC", "outline": 0, "upper": False,
+                                        "per": 5, "bg": True, "bgc": "0F172A", "y": 80},
+         {"bgc": "0F172A", "color": "7DD3FC", "in": "up", "y": 17}, layout="podcast", about="podcast, interview, two people"),
+    _pro("neon-outline", "Neon Outline", {"anim": "glow", "font": "Righteous", "size": 124, "color": "D1FAE5", "hi": "39FF88", "key": "FF4FD8",
+                                          "outline": 6, "per": 3}, {"bgc": "111827", "color": "39FF88", "in": "fade", "r": 20, "y": 17},
+         layout="zoom", fill="05070A", about="tech, night, neon"),
+    _pro("rainbow-highlight", "Rainbow Highlight", {"anim": "rainbow", "font": "Poppins Black", "size": 134, "outline": 9, "per": 3, "pop": 114},
+         {"in": "bounce", "y": 17}, about="fun, kids-friendly, colourful"),
+    _pro("creator-classic", "Creator Classic", {"anim": "pop", "font": "Poppins ExtraBold", "size": 128, "hi": "00F0FF", "outline": 7, "per": 3},
+         {"y": 17}, about="classic short-form creator look"),
+    _pro("tiktok-bold", "TikTok Bold", {"anim": "box", "font": "Poppins Black", "size": 124, "hi": "FE2C55", "outline": 0, "shadow": True, "per": 2, "y": 68},
+         {"bgc": "FFFFFF", "color": "0E1014", "y": 15, "in": "down", "r": 8}, layout="crop", about="punchy opinions, short-form"),
+    _pro("streamer-impact", "Streamer Impact", {"anim": "impact", "font": "Bangers", "size": 166, "hi": "FF8B33", "key": "FFE600", "outline": 12,
+                                                "per": 2, "shadow": True}, {"bgc": "E11D48", "color": "FFFFFF", "rot": -4, "in": "bounce", "y": 17},
+         layout="gameplay", about="streamer moments with facecam"),
+    _pro("typewriter", "Typewriter", {"anim": "type", "font": "Archivo Black", "size": 104, "hi": "F4EBDD", "color": "F4EBDD", "outline": 6,
+                                      "upper": False, "per": 4}, {"bg": False, "color": "F4EBDD", "outline": 6, "in": "words", "y": 17},
+         about="stories, quotes, explanations"),
+    _pro("dynamic-box", "Dynamic Box", {"anim": "box", "font": "Poppins ExtraBold", "size": 112, "hi": "7C3AED", "outline": 0, "per": 3,
+                                        "bg": True, "bgc": "0E1014", "y": 70}, {"bgc": "7C3AED", "color": "FFFFFF", "in": "up", "r": 10, "y": 17},
+         about="facts, lists, tips"),
+    _pro("subtle-fade", "Subtle Fade", {"anim": "fade", "font": "Poppins ExtraBold", "size": 96, "hi": "E5E7EB", "outline": 4, "shadow": True,
+                                        "upper": False, "per": 4, "y": 78}, {"bg": False, "color": "FFFFFF", "outline": 5, "in": "fade", "y": 17},
+         about="quiet, emotional, serious"),
+    _pro("comic-impact", "Comic Impact", {"anim": "bounce", "font": "Bangers", "size": 156, "hi": "FFE600", "key": "FF3B30", "outline": 12, "per": 2},
+         {"bgc": "FFE600", "color": "0E1014", "font": "Bangers", "rot": -6, "in": "pop", "y": 17}, fill="1E3A8A", layout="zoom",
+         about="memes, comedy, cartoons"),
+    _pro("premium-silver", "Premium Silver", {"anim": "slide", "font": "Poppins ExtraBold", "size": 118, "color": "FFFFFF", "hi": "C0C4CC",
+                                              "key": "E5E7EB", "outline": 6, "shadow": True, "per": 3},
+         {"bgc": "181818", "color": "E5E7EB", "in": "up", "r": 16, "y": 17}, about="premium, business, clean brand"),
+]
+BUILTIN += [p for p, _ in _PRO]
 # a few words on each look, for the AI that picks one to suit a video (Auto)
 ABOUT = {"b-bounce": "classic bouncy captions, everyday clips", "b-hype": "loud hype, sports, gaming, motivation",
          "b-clean": "calm clean subtitles, education, serious talk", "b-box": "pink word box, punchy opinions",
@@ -131,7 +196,8 @@ ABOUT = {"b-bounce": "classic bouncy captions, everyday clips", "b-hype": "loud 
          "b-news": "news, facts, serious talk", "b-sticker": "funny moments, memes", "b-gamer": "gaming, streams, reactions",
          "b-cinema": "cinematic, travel, storytelling", "b-talk": "podcast, interview, talking", "b-marker": "creative, vlogs, casual",
          "b-redbox": "bold opinions, debates", "b-karaoke": "music, singing, fun", "b-docu": "documentary, education, history",
-         "b-money": "business, money, hustle", "b-neon": "tech, night, nightlife", "b-viral": "streamer moments, reposts, reactions"}
+         "b-money": "business, money, hustle", "b-neon": "tech, night, nightlife", "b-viral": "streamer moments, reposts, reactions",
+         **{pid: about for _, (pid, about) in _PRO}}
 AUTO_ID = "auto"             # not a look of its own: the AI picks one of the ready-made looks for each video
 DEFAULT_ID = "b-bounce"
 _BY_ID = {t["id"]: t for t in BUILTIN}

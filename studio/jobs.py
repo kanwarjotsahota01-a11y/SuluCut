@@ -12,7 +12,7 @@ import traceback
 import uuid
 from pathlib import Path
 
-from . import ai, brain, config, creators, ctx, facecam, fetch_model, games, hashtags, load, media, quality, render, roman, safe, templates, transcribe, usage
+from . import ai, brain, captions, config, creators, ctx, facecam, fetch_model, games, hashtags, load, media, quality, render, roman, safe, templates, transcribe, usage, virality
 
 class _FairQueue:
     """Whose video is next. Each person has their own line and the lines take turns, so someone who adds ten
@@ -112,11 +112,12 @@ DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "la
             "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
             "lang": "auto",      # lang: the language spoken ("auto": found out by listening)
             "template": "", "cap_lang": "", "ask": "",   # ask: Tell AI. cap_lang: the captions' language ("" is the language spoken)
-            "auto_count": False, "auto_len": False}      # left to the AI: how many clips, and how long each is
+            "auto_count": False, "auto_len": False,      # left to the AI: how many clips, and how long each is
+            "min_virality": 0}   # clips whose Virality Potential score (studio/virality.py) is lower are left out (0: none are)
 AUTO_LEN = (10, 90)      # Length on Auto: each clip as long as its moment, inside these
 
 
-LIMITS = {"max_clips": (1, 50), "min_len": (5, 120), "max_len": (10, 180), "quality": (360, 2160)}
+LIMITS = {"max_clips": (1, 50), "min_len": (5, 120), "max_len": (10, 180), "quality": (360, 2160), "min_virality": (0, 100)}
 
 
 def clean_options(options) -> dict:
@@ -186,10 +187,12 @@ def public(job) -> dict:
     """What the browser may see: no server paths, no owner id."""
     out = {k: v for k, v in job.items() if k not in HIDDEN}
     out["source"] = {k: v for k, v in job["source"].items() if k != "path"}
-    out["clips"] = [{k: v for k, v in c.items() if k not in ("src", "fixed_words", "fixed_for", "heard", "trans_words", "trans_for")}
+    out["clips"] = [{k: v for k, v in c.items() if k not in ("src", "fixed_words", "fixed_for", "heard", "trans_words", "trans_for", "drawn_words", "cap_words")}
                     for c in job["clips"] if c.get("status") != "dropped"]
     if job.get("kind") != "live" and job.get("status") == "done":
         out["kept"] = kept(job)
+    for pc, c in zip(out["clips"], [c for c in job["clips"] if c.get("status") != "dropped"]):
+        pc["hand_captions"] = bool(c.get("cap_words"))       # corrected word by word
     ai = job.get("ai") or {}
     out["ai"] = {"tokens": ai.get("tokens", 0), "note": ai.get("note", ""), "used": bool(ai.get("model"))}   # never the model, never raw errors
     if job.get("status") == "queued":
@@ -587,6 +590,11 @@ def request_render(jid, cid, changes: dict):
         new["template"] = ""
     if "hashtags" in changes:
         new["hashtags"] = _tags(changes["hashtags"])
+    if "cap_words" in changes:                       # captions corrected word by word (None: back to what was heard)
+        cw = changes["cap_words"]
+        new["cap_words"] = captions.clean_words(cw, new["start"], new["end"]) if cw else None
+        if cw and not new["cap_words"]:
+            raise ValueError("Every word was removed. To show no captions, turn captions off instead.")
     if new.get("style") not in render.STYLES:
         new["style"] = DEFAULTS["style"]
     if new.get("layout") not in render.LAYOUTS:
@@ -1006,11 +1014,33 @@ def render_one(job, clip, words):
                     pass
         # the last word on it: whatever was said, nothing is drawn in Hindi or Urdu script
         # (Urdu or Hindi asked for in their own script: drawn in it; any other language: never Hindi or Urdu script)
-        script = tl if tl in ("hi", "ur") and raw and clip.get("trans_for") == span + [tl] else ""
+        script = tl if tl in ("hi", "ur", "pa") and raw and clip.get("trans_for") == span + [tl] else ""
         local.update(script=script, cap_lang=tl)
         # a heading written in Urdu or Hindi letters is drawn in them; any other is kept to Latin letters as before
         local["hook"] = (clip.get("hook") or "") if script else roman.to_roman(clip.get("hook") or "")
         near = [dict(w, s=w["s"] - off, e=w["e"] - off) for w in (raw if script or not raw else roman.words(raw))]
+        # Virality Potential: measured from the clip's words, timing and sound; worked out again whenever its ends move
+        vkey = [round(clip["start"], 2), round(clip["end"], 2)]
+        if (clip.get("virality") or {}).get("for") != vkey:
+            heard_words = (heard or {}).get("words") if heard and heard.get("words") else words
+            v = virality.score(clip["start"], clip["end"], heard_words or words, virality.load_loudness(d),
+                               ai_score=clip.get("score") if clip.get("score") else None,
+                               cuts=virality.scene_cuts(src, local_start, local_end))
+            clip["virality"] = {**v, "for": vkey}
+            floor = int((job.get("options") or {}).get("min_virality") or 0)
+            if floor and v["score"] < floor and not clip.get("hand") and not clip.get("asked") and not clip.get("version"):
+                clip.update(status="dropped", error=None)
+                creators.log(job["creator"], f"A clip was left out: its virality score {v['score']} is under {floor}")
+                save(job)
+                return
+        hand = caps and bool(clip.get("cap_words"))
+        if hand:                               # captions corrected word by word: drawn exactly as they were typed
+            near = [dict(w, s=w["s"] - off, e=w["e"] - off) for w in clip["cap_words"]]
+            script = captions.script_of(clip["cap_words"])
+            local.update(script=script, hook=(clip.get("hook") or "") if script else local["hook"])
+        clip["drawn_words"] = [{"w": w["w"], "s": round(w["s"] + off, 2), "e": round(w["e"] + off, 2)}
+                               for w in near if local_start - 0.3 <= w["s"] < local_end][:captions.MAX_WORDS]
+        clip["drawn_script"] = script
         who = creators.get(job["creator"]) if job.get("creator") else None
         if who or job.get("campaign"):   # its campaign's hashtags first, the campaign's logo and small text on the video
             clip["hashtags"] = creators.with_tags(who, clip.get("hashtags"), job.get("campaign"))
@@ -1027,7 +1057,7 @@ def render_one(job, clip, words):
         hi = clip.get("src_end") or job.get("duration") or clip["end"]
         fa, fb, wide = clip["start"], clip["end"], list(near)
         moving = templates.hook_moves(clip.get("look")) and ((clip.get("look") or {}).get("hook") or {}).get("show", True)
-        if moving:                         # a heading that moves in plays from the clip's own start: drawn for the clip only
+        if moving or hand:                 # a heading that moves in plays from the clip's own start: drawn for the clip only
             pass
         elif TRIM_ROOM > 0 and not caps:
             fa, fb = max(lo, clip["start"] - TRIM_ROOM), min(hi, clip["end"] + TRIM_ROOM)
@@ -1596,6 +1626,7 @@ def _run_job(job):
     hi = min(len(audio), int(o["range_end"] * 16000)) if o["range_end"] else len(audio)
     span = (hi - lo) / 16000
     db = media.loudness_per_second(audio[lo:hi])
+    virality.save_loudness(d, lo / 16000, db)         # kept to score each clip's sound later (Virality Potential)
 
     vlock, vstate = threading.Lock(), {}
 
