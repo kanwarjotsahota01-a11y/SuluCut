@@ -2439,24 +2439,68 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .live-tip.post-tip.on::before{display:none}
 @keyframes ltin{from{opacity:0;transform:translateX(-6px)}}
 @media (max-width:860px){.live-tip{display:none}}
+
+/* V3 website: the same studio, easier to use on any screen. */
+.app,.side{height:100dvh}.side{padding:16px 12px;gap:4px}
+main{height:calc(100dvh - 16px)}
+.side-head{padding-bottom:18px}.nav-item{min-height:42px;border-radius:var(--r-sm)}
+.nav-item:not(.on):hover{background:var(--frame-2)}
+.topbar{min-height:68px;border-bottom-color:var(--line);padding-block:12px}
+button:focus-visible,a:focus-visible,.btn:focus-visible,label:focus-visible,[data-act]:focus-visible,.composer :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.composer:has(#url:focus){border-color:var(--brand)}
+.composer .chip:hover,.composer .chip:focus-visible{background:var(--solid-hi);color:var(--text)}
+.composer-bar{flex-wrap:wrap;gap:8px;padding:8px 14px 14px}.composer-bar .grow{display:block;flex:1}
+.composer-bar .chip,.composer-bar .pick-btn{min-height:40px}.composer-bar .primary{min-height:44px}
+.composer-input input,.composer-input input:focus{min-width:0;width:100%}
+.v3-hero{padding:24px 28px 0;max-width:1500px;margin:auto}
+.v3-create{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,290px);gap:24px;align-items:start;border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;background:var(--muted)}
+.v3-intro{min-width:0}.v3-intro h2{font-size:clamp(28px,3.2vw,42px);line-height:1.12;letter-spacing:-.04em;color:var(--text);font-weight:700}
+.v3-intro>p{font-size:15px;color:var(--dim);margin:9px 0 22px;max-width:48ch}
+.v3-create .composer{max-width:none;margin:0;background:var(--card)}
+.v3-access{display:grid;gap:8px;min-width:0;border-left:1px solid var(--line);padding-left:20px}
+.v3-access h3{font-size:14px;color:var(--dim);font-weight:600;margin-bottom:5px}
+.v3-link{display:flex;align-items:center;gap:12px;min-width:0;min-height:60px;padding:10px;border:1px solid var(--line);border-radius:var(--r);text-align:left;background:var(--card);color:var(--text);font:inherit;cursor:pointer;transition:background-color .2s ease,border-color .2s ease}
+.v3-link:hover{background:var(--solid);border-color:var(--line-2)}
+.v3-link>i{width:36px;height:36px;display:grid;place-items:center;border-radius:var(--r-sm);background:var(--solid);color:var(--brand-deep);font-style:normal;flex:none}
+.v3-link>span{min-width:0}.v3-link b{display:block;font-size:14px;font-weight:600}.v3-link small{display:block;font-size:12px;color:var(--dim);line-height:1.4}
+.v3-section{margin-bottom:26px;min-width:0}.v3-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}.v3-heading h2{font-size:19px;letter-spacing:-.02em;color:var(--text)}
+.v3-recent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.v3-project{display:flex;align-items:center;gap:12px;padding:10px;min-width:0;min-height:84px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--text);text-align:left;cursor:pointer;transition:background-color .2s ease,border-color .2s ease}
+.v3-project:hover{background:var(--solid);border-color:var(--line-2)}.v3-project .jthumb{width:84px;flex:none;background:var(--solid)}
+.v3-project>span:last-child{min-width:0;display:grid;gap:3px}.v3-project b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.v3-project small{color:var(--dim);font-size:12px}.v3-project .v3-state{font-size:12px;font-weight:600;color:var(--brand-deep)}
+.v3-empty,.v3-load{display:flex;align-items:center;gap:12px;padding:20px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--dim);min-height:84px;flex-wrap:wrap}.v3-empty>svg{color:var(--faint);width:24px;height:24px}.v3-empty>span{flex:1;min-width:160px}.v3-empty b{display:block;color:var(--text);font-size:15px}.v3-load .spin{flex:none}
+.v3-tools{display:grid;grid-template-columns:minmax(180px,1fr) minmax(130px,180px) minmax(120px,160px) auto;align-items:end;gap:12px;padding:16px;border:1px solid var(--line);background:var(--card);border-radius:var(--r);margin-bottom:16px}
+.v3-tools label{display:grid;gap:5px;min-width:0;color:var(--dim);font-size:13px;font-weight:500}.v3-tools input,.v3-tools select{height:44px;min-width:0;width:100%;border:1px solid var(--line-2);background:var(--muted);border-radius:var(--r-sm);padding:0 10px;color:var(--text);font:inherit;font-size:16px}.v3-tools .btn{height:44px;justify-content:center}
+.v3-results{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;color:var(--dim);font-size:14px}.v3-results b{color:var(--text);font-size:18px;letter-spacing:-.02em}
+#jobs .job:not(.cct){padding:16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--muted);margin-bottom:20px}.job-head .jt{flex:1}#jobs section[data-job]{scroll-margin-top:90px}.job-head .row{flex-wrap:wrap!important;justify-content:flex-end}
+#jobs .grid{grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:12px}.clip-foot{flex-wrap:wrap}.clip-foot .grow{min-width:0}
+.bar i{transition:width .2s ease}.bar{margin:8px 0}.ce3-f{border-bottom:1px solid var(--line);padding-bottom:12px}.ce3-f:last-child{border-bottom:0}
+.v3-drawer-close,.v3-dock{display:none}.v3-dock button{border:0;background:transparent;color:var(--dim);font:inherit;cursor:pointer;display:grid;justify-items:center;align-content:center;gap:4px;min-height:52px;min-width:0;border-radius:var(--r-sm);font-size:12px}.v3-dock button.on{background:var(--brand-soft);color:var(--text);font-weight:600}.v3-dock button:hover{background:var(--solid)}
+.v3-loading{margin:24px 28px}.v3-tools .v3-reset{min-width:84px}.v3-tools input:focus,.v3-tools select:focus{border-color:var(--brand)}
+@media(max-width:1100px){.v3-create{grid-template-columns:minmax(0,1fr)}.v3-access{grid-template-columns:repeat(3,minmax(0,1fr));border-left:0;border-top:1px solid var(--line);padding:16px 0 0}.v3-access h3{grid-column:1/-1}.v3-recent{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.v3-drawer-close{display:grid}main{height:100dvh;margin:0;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}.side{width:min(300px,85vw);height:100dvh;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}.app.open .scrim{background:var(--frame);opacity:.75}.v3-dock{display:grid;position:fixed;bottom:0;left:0;right:0;z-index:12;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--frame);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:4px}.v3-hero{padding:16px 16px 0}.v3-create{padding:22px;gap:18px}.topbar{min-height:56px}.v3-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.v3-tools label:first-child{grid-column:1/-1}.v3-tools .v3-reset{grid-column:1/-1}.icon-btn{width:44px;height:44px}#selbar{bottom:calc(76px + env(safe-area-inset-bottom,0px))}.nav-item{min-height:44px}}
+@media(max-width:560px){.v3-hero{padding:12px 12px 0}.v3-create{padding:16px;gap:16px}.v3-intro h2{font-size:28px}.v3-intro>p{margin-bottom:16px}.v3-access{grid-template-columns:1fr;gap:6px;padding-top:12px}.v3-link{min-height:48px;padding:6px 10px}.v3-link small{display:none}.v3-recent{grid-template-columns:1fr}.v3-project{min-height:76px}.v3-tools{gap:10px;padding:12px}.v3-heading .btn{min-height:44px}.v3-results{flex-wrap:wrap}.v3-empty .btn{width:100%;justify-content:center;height:44px}.composer-bar .primary{margin:0;width:100%}.composer .composer-bar .chip{min-height:44px}.job-head{flex-wrap:wrap}.job-head .row{justify-content:flex-start;width:100%}#jobs .job:not(.cct){padding:12px}#jobs .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.clip-body{padding:8px}.clip-foot .btn.icon{width:36px;height:36px}.topbar #actions{min-width:0;max-width:100%;flex-wrap:wrap;gap:6px}.topbar #actions .appsbtn{font-size:0;gap:0;padding:0 9px;min-height:44px}.topbar #actions a.btn{width:44px;height:44px;padding:0;justify-content:center}.topbar #actions a.btn>span{display:none}.topbar .titles{min-width:0}.topbar h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar{gap:8px}.vb>span:not(.spin){flex:1 1 calc(100% - 38px)}.vb .btn{min-height:40px}.vb{gap:8px;padding:12px}.vb.ok>span{min-width:0}.v3-loading{margin:16px}.capx-row>.btn{min-height:32px}.xp-bar>select,.xp-bar>input{min-height:40px}}
+@media(max-width:820px){#clipdlg:has(.ce2){width:min(calc(100% - 16px),480px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}.ce2{max-height:calc(100dvh - 16px);grid-template-columns:minmax(0,1fr)}.ce2-l{min-height:min(47dvh,520px);justify-content:center}.ce2-box{height:min(47dvh,520px);max-width:100%;flex:none}.ce2-r{min-width:0}.vp-bar{opacity:1}}
+@media(prefers-reduced-motion:reduce){.v3-link,.v3-project,.bar i{transition:none}}
 </style>
 </head>
 <body>
 <div class="app" id="app">
-  <aside class="side" aria-label="Sidebar">
+  <aside class="side" id="sidebar" aria-label="Sidebar">
     <div class="side-head"><img class="logo" src="/brand/logo-light.svg?v=2" alt="SuluCut"><img class="mark" src="/brand/favicon.svg?v=2" alt="SuluCut">
-      <button class="icon-btn collapse" data-act="collapse" id="collapseBtn" aria-label="Collapse sidebar"></button></div>
+      <button class="icon-btn collapse" data-act="collapse" id="collapseBtn" aria-label="Collapse sidebar"></button><button class="icon-btn v3-drawer-close" data-act="menu" aria-label="Close menu" id="drawerClose"></button></div>
     <nav class="nav" id="nav" aria-label="Main"></nav>
     <div class="side-foot" id="foot"></div>
   </aside>
   <div class="scrim" data-act="menu"></div>
   <main id="main">
-    <header class="topbar"><button class="icon-btn menu" data-act="menu" id="menuBtn" aria-label="Open menu"></button>
+    <header class="topbar"><button class="icon-btn menu" data-act="menu" id="menuBtn" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"></button>
       <span id="tpic"></span><div class="titles"><h1 id="title"></h1><p id="subtitle"></p></div><nav class="utabs" id="utabs" role="tablist" aria-label="Streamer sections"></nav><div class="row" id="actions"></div></header>
     <div id="vbanner"></div>
     <div id="heroSlot"></div>
-    <div class="content" id="view"></div>
+    <div class="content" id="view"><div class="v3-load v3-loading" role="status"><span class="spin"></span>Opening your studio…</div></div>
   </main>
+  <nav class="v3-dock" id="mobileNav" aria-label="Quick navigation"></nav>
 </div>
 <dialog id="clipdlg"></dialog>
 <dialog id="formdlg"></dialog>
@@ -2715,7 +2759,7 @@ function startTour() {
 
 /* ============================================================ state */
 const S = {status:{styles:{}, layouts:{}}, jobs:[], creators:[], accounts:[], overview:null, settings:null,
-           view:"overview", ctab:"clips"};
+           view:"overview", ctab:"clips", syncState:"loading", library:{q:"", filter:"all", sort:"newest"}};
 const D = {jid:null, cid:null, sig:""};
 const creatorId = () => S.view.startsWith("c:") ? S.view.slice(2) : null;
 const creator = () => S.creators.find(c => c.id === creatorId());
@@ -2748,7 +2792,7 @@ function appsBar() {      // one small button: three apps' icons overlapping, an
   const accs = S.accounts || [], n = accs.length;
   const icons = Object.entries(APPS_BAR).map(([k, [name, bg, svg]]) =>
     `<span class="ab-logo${accs.some(a => a.platform === k) ? " on" : ""}" style="background:${bg}" title="${name}">${svg}</span>`).join("");
-  return `<button class="btn appsbtn" data-act="go" data-v="settings" data-t="apps" title="Connected apps"><span class="ab-stack">${icons}</span>${n ? `${n} connected` : "Connect apps"}</button>`;
+  return `<button class="btn appsbtn" data-act="go" data-v="settings" data-t="apps" title="Connected apps" aria-label="Connected apps"><span class="ab-stack">${icons}</span>${n ? `${n} connected` : "Connect apps"}</button>`;
 }
 const platLogo = k => `<span class="logo" style="background:${PLAT[k].bg};color:${PLAT[k].fg}">${PLAT[k].svg}</span>`;
 const avatarUrl = (c, k) => `/api/creators/${encodeURIComponent(c.id)}/avatar?${k ? "p=" + k + "&" : ""}v=${Math.round(((k ? c.profiles?.[k] : c.profile) || {}).at || 0)}`;
@@ -3015,7 +3059,7 @@ function moveInd() {
   requestAnimationFrame(() => { ind.style.width = w + "px"; ind.style.transform = `translateX(${x}px)`; });
   lastInd = {x, w};
 }
-function drawShell() {  const nav = (v, icon, label, extra = "") => `<button class="nav-item ${S.view === v ? "on" : ""}" data-act="go" data-v="${esc(v)}" title="${esc(label)}">${icon}<span class="label">${esc(label)}</span>${extra}</button>`;
+function drawShell() {  const nav = (v, icon, label, extra = "") => `<button class="nav-item ${S.view === v ? "on" : ""}" data-act="go" data-v="${esc(v)}"${S.view === v ? ` aria-current="page"` : ""} title="${esc(label)}">${icon}<span class="label">${esc(label)}</span>${extra}</button>`;
   put($("#nav"), nav("overview", navIc("home", "overview"), "Home") +
     nav("library", navIc("film", "library"), "All videos", (() => {
       // anything of yours still moving: a video being made, a stream being recorded, or a clip being made again
@@ -3098,6 +3142,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
   const diskBar = !toolBar && S.status.disk_full && S.view !== "settings" ? `<div class="vb" role="alert">${ic("warn")}<span><b>The drive SuluCut saves to is almost full, so it can't take new videos.</b> Free up space on it, or move SuluCut's folder to a bigger drive.</span>${me?.is_admin ? `<button class="btn sm primary" data-act="go" data-v="settings" data-tab="storage">Open Storage</button>` : ""}</div>` : "";
   put($("#vbanner"), toolBar ? toolBar : diskBar ? diskBar : aiBar ? aiBar : upBar ? upBar : me && me.verified === false ? `<div class="vb" role="status">${ic("warn")}<span>Confirm your email to start clipping. We sent a link to <b>${esc(me.email)}</b>.</span><button class="btn sm" data-act="resendverify">Send a new link</button></div>`
     : kk && kk.ready === false && S.view !== "usage" ? `<div class="vb" role="status">${ic("bolt")}<span>${me?.is_admin ? "Add your AI key. SuluCut can't make clips or record until you do." : "The AI isn't set up on this server yet, so no clips can be made."}</span>${me?.is_admin && S.view !== "settings" ? `<button class="btn sm primary" data-act="go" data-v="usage">${ic("plus")}Add AI key</button>` : ""}</div>` : "");
+  put($("#mobileNav"), [["overview", "home", "Home"], ["library", "film", "Videos"], ["styles", "sliders", "Styles"], ["settings", "cog", "Settings"]].map(([v, i, label]) => `<button data-act="go" data-v="${v}" class="${S.view === v ? "on" : ""}"${S.view === v ? ` aria-current="page"` : ""}>${ic(i)}<span>${label}</span></button>`).join(""));
   put($("#tpic"), pic); $("#tpic").classList.toggle("live", !!(c && (c.live_job || liveOn(c).length)));
   put($("#utabs"), tabs); moveInd(); $(".topbar").classList.toggle("tabbed", !!tabs);
   put($("#title"), `<span>${esc(title)}</span>`); put($("#subtitle"), subHtml ?? esc(sub)); put($("#actions"), act);
@@ -3767,7 +3812,7 @@ function fromPath(path) {
   const sty = path.match(/^\/app\/styles(?:\/([\w-]{1,40}))?\/?$/);       // the list, a new style, or one being edited
   if (sty) return ["styles", sty[1] || ""];
   if (/^\/app\/(settings\/ai|usage)\/?$/.test(path)) return ["usage"];      // where the key and AI usage used to be
-  const st = path.match(/^\/app\/settings(?:\/(profile|security|apps|speech|storage|updates|app))?\/?$/);
+  const st = path.match(/^\/app\/settings(?:\/(profile|security|apps|speech|storage|updates|app|look))?\/?$/);
   if (st) return ["settings", st[1] || null];
   if (/^\/app\/live\/mine\/?$/.test(path)) return ["discover", "mine"];
   const cpm = path.match(/^\/app\/campaigns\/([\w-]{1,40})\/?$/);
@@ -3784,6 +3829,7 @@ addEventListener("popstate", e => {
 });
 function go(v, tab, fromHistory) {
   if (v.startsWith("c:") && !S.creators.some(c => "c:" + c.id === v)) v = "overview";
+  if (S.view !== v) sel().clear();
   S.view = v; if (tab) S.ctab = tab; else if (!v.startsWith("c:")) S.ctab = "clips";
   if (v === "settings" && tab === "templates") v = "styles";                  // old links
   if (v === "settings") S.stab = setTabs().some(x => x[0] === tab) ? tab : setTabs()[0][0];
@@ -3793,13 +3839,13 @@ function go(v, tab, fromHistory) {
   if (v === "discover") S.dzv = tab === "mine" ? "mine" : "find";
   if (!fromHistory) remember(v, v.startsWith("c:") ? S.ctab : v === "settings" ? S.stab : v === "campaigns" ? S.cpv : v === "discover" ? S.dzv : v === "styles" ? S.styv : null);
   localStorage.setItem("view", v);
-  $("#app").classList.remove("open");
+  setMobileMenu(false);
   const view = $("#view");
   if (window._gaStop) { window._gaStop(); window._gaStop = null; }
-  $("#heroSlot").innerHTML = v === "overview" ? `<section class="hero"><div class="ga-bg" id="appAscii" aria-hidden="true"></div>${updCard()}<h2>What do you want to clip today?</h2>
-      <p>Paste a link or drop in videos. You get captioned shorts back.</p><div id="add"></div></section>` : "";
-  if (v === "overview") { view.innerHTML = `<div id="homeRise"></div><div id="homeLive"></div><div id="homeCamps"></div><div id="ov"></div>`; loadRising(); drawHomeLive(); loadHomeLive(); drawHomeCamps(); if (!S.cp.rows || Date.now() - (S.cp.at || 0) > 600000) loadCampaigns(); }
-  else if (v === "library") view.innerHTML = `<div id="add"></div><div id="jobs"></div>`;
+  $("#heroSlot").innerHTML = v === "overview" ? `<section class="v3-hero"><div class="v3-create"><div class="v3-intro"><h2>Turn long videos into shorts.</h2><p>Paste a video link or upload a file. SuluCut finds moments, adds captions and makes clips you can edit.</p><div id="add"></div></div>
+      <div class="v3-access"><h3>Your studio</h3>${[["library", "film", "All videos", "Find and edit your clips"], ["styles", "sliders", "Caption styles", "Choose a look for your videos"], ["discover", "radio", "Live clipping", "Find or add streamers"]].map(([v, i, title, sub]) => `<button class="v3-link" data-act="go" data-v="${v}"><i>${ic(i)}</i><span><b>${title}</b><small>${sub}</small></span></button>`).join("")}</div></div></section>` : "";
+  if (v === "overview") { view.innerHTML = `<div id="homeRecent"></div><div id="ov"></div><div id="homeRise"></div><div id="homeLive"></div><div id="homeCamps"></div>${updCard()}`; loadRising(); drawHomeLive(); loadHomeLive(); drawHomeCamps(); if (!S.cp.rows || Date.now() - (S.cp.at || 0) > 600000) loadCampaigns(); }
+  else if (v === "library") view.innerHTML = `<div id="add"></div>${libraryTools()}<div id="jobs"></div>`;
   else if (v === "settings") view.innerHTML = `<div id="sform"></div>`;
   else if (v === "usage") { view.innerHTML = `<div id="aikey"></div><div id="usage"></div>`; drawAiKey(); loadUsage(); }
   else if (v === "styles") view.innerHTML = `<div class="sty-page" id="setbody"><div class="set-load">Loading…</div></div>`;
@@ -3810,7 +3856,7 @@ function go(v, tab, fromHistory) {
   else if (v === "schedule") { view.innerHTML = `<div id="sched"></div>`; schMarkSeen(); loadSchedule(); }
   else view.innerHTML = `<div id="stream"></div><div id="cbody"></div>`;   // the live player stays put across tabs: no restart, no rebuffer
   if ($("#add")) drawAdd(v === "overview" ? "hero" : "compact");
-  if (v === "overview" && window.GradientASCII) { try { window._gaStop = GradientASCII($("#appAscii"), {colors: document.documentElement.dataset.theme === "silver" ? ["#E5E7EB", "#080808", "#3A3A3A", "#A1A1AA", "#111111"] : ["#7B35FF", "#0E1119", "#4A17C9", "#38BDF8", "#1B1440"], shape: "horizon", lightMode: false, cellSize: 16, density: 0.8, glyphOpacity: 0.34, gradientOpacity: 0.5, glow: 0.06, grain: 0.06, mouseInteraction: false, clickEffect: "none"}); } catch {} }
+
   if (v === "settings") drawSettings();
   if (v === "styles") loadTpls().then(tplRoute);
   if (v.startsWith("c:")) setTab(S.ctab);
@@ -3832,7 +3878,7 @@ function setTab(t) {
 function drawAdd(variant) {
   const c = creator(), cr = c ? campRules(c, camps(c).find(e => e.key === c.campaign_use)) : null;     // the campaign in use sets the starting options
   $("#add").innerHTML = `<form class="composer ${variant === "hero" ? "big" : "compact"}" id="addform">
-    <div class="composer-input">${ic("link")}<input id="url" placeholder="Paste a video link: YouTube, Twitch, Kick, TikTok and more" autocomplete="off" aria-label="Video link"></div>
+    <div class="composer-input">${ic("link")}<input id="url" placeholder="Paste a video link" autocomplete="off" aria-label="Video link"></div>
     <div class="att" id="att"><div><div class="att-in" id="attIn"></div></div></div>
     <div class="composer-bar">
       <button type="button" class="chip" data-act="pickfile" title="Upload a video file (or drop it here)">${ic("up")}Upload</button>
@@ -3951,7 +3997,7 @@ function slide(el, open) {
   const h = el.scrollHeight;
   const frames = [{height: "0px", opacity: 0, transform: "translateY(-6px)"}, {height: h + "px", opacity: 1, transform: "none"}];
   el.style.overflow = "hidden";
-  const anim = el.animate(open ? frames : frames.reverse(), {duration: open ? 280 : 220, easing: "cubic-bezier(.2,.8,.2,1)"});
+  const anim = el.animate(open ? frames : frames.reverse(), {duration: matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : open ? 240 : 220, easing: "cubic-bezier(.2,.8,.2,1)"});
   anim.onfinish = () => { el.style.overflow = ""; if (!open) { el.classList.remove("open"); if (el.classList.contains("cb-panel")) el.hidden = true; } };
 }
 // the add box says so when the style in use zooms in (its clips are fetched sharper, and take a little longer)
@@ -4062,7 +4108,7 @@ function drawAtt() {
     }, {once: true}));
   }
   $("#att")?.classList.toggle("has", !!h);
-  const u = $("#url"); if (u) u.placeholder = A.links.length || A.files.length ? "Paste another link" : "Paste a video link: YouTube, Twitch, Kick, TikTok and more";
+  const u = $("#url"); if (u) u.placeholder = A.links.length || A.files.length ? "Paste another link" : "Paste a video link";
   const b = $("#goBtn");
   if (b) { b.disabled = A.busy;
     const k = A.files.length + A.links.filter(l => l.state === "ok").length;
@@ -4709,33 +4755,21 @@ function putJob(el, j) {
   const g = el.querySelector(":scope > .grid"); g.classList.toggle("lgrid", live);
   putClips(g, j, live ? [...j.clips].reverse() : j.clips);
 }
-// Progress is drawn smoothly: it eases up to what the server says, and while waiting for the next step it keeps
-// creeping slowly a little way ahead, so the bar always moves and never jumps back.
-S.prog ||= {};
-const progShown = j => Math.max(j.progress || 0, S.prog[j.id] || 0);
-setInterval(() => {
-  $$("[data-pj]").forEach(el => {
-    const id = el.dataset.pj, t = Number(el.dataset.pt) || 0, cur = S.prog[id] ?? t;
-    const cap = Math.min(0.985, t + 0.1);
-    const next = cur < t ? cur + (t - cur) * 0.2 : cur + (cap - cur) * 0.006;
-    S.prog[id] = Math.min(0.995, Math.max(cur, next));
-    el.style.width = (S.prog[id] * 100).toFixed(1) + "%";
-    const pp = $(`[data-pp="${CSS.escape(id)}"]`); if (pp) pp.textContent = Math.floor(S.prog[id] * 100);
-  });
-}, 120);
+// Show only the progress the server reports. Width changes animate in CSS, not by guessing how much work is done.
+const progShown = j => Math.min(1, Math.max(0, Number(j.progress) || 0));
 function jobHtml(j) {
   const busy = j.status === "queued" || j.status === "running";
   const who = !creatorId() && j.creator ? S.creators.find(c => c.id === j.creator)?.name : "";
   const meta = [who, j.uploader, j.duration ? fmt(j.duration) + " long" : "", j.clips.length ? j.clips.length + (j.clips.length === 1 ? " clip" : " clips") : "",
                 j.took ? "made in " + fmt(j.took) : "", j.kind === "live" ? "recording, " + j.stage.toLowerCase() : ""].filter(Boolean).map(esc).join(" · ");
   const pic = j.thumbUrl ? `<img src="${esc(j.thumbUrl)}" alt="" loading="lazy">` : j.thumb ? `<img src="/media/${esc(j.id)}/thumb.jpg" alt="" loading="lazy">` : ic(j.source?.type === "file" ? "film" : "link");
-  return `<div class="job-head"><div class="jt"><span class="jthumb">${pic}${j.duration ? `<span class="du">${fmt(j.duration)}</span>` : ""}</span><div style="min-width:0"><h3>${esc(j.title || j.source.name)}</h3><p class="sub">${campChip(campOf(j))}${j.video_deleted ? `<span class="pill">Video deleted · clips kept</span> ` : ""}${meta}</p></div></div>
+  return `<div class="job-head"><div class="jt"><span class="jthumb">${pic}${j.duration ? `<span class="du">${fmt(j.duration)}</span>` : ""}</span><div style="min-width:0"><h3>${esc(j.title || j.source.name)}</h3><p class="sub">${campChip(campOf(j))}<span class="pill">${esc(projectState(j)[1])}</span> ${j.video_deleted ? `<span class="pill">Video deleted · clips kept</span> ` : ""}${meta}</p></div></div>
       <div class="row" style="flex-wrap:nowrap;gap:4px">${busy ? "" : `
         ${vtlShows(j) ? `<button class="btn sm ghost vtl-tg${vtlS(j.id).open ? " on" : ""}" data-act="vtltoggle" data-j="${j.id}" aria-expanded="${vtlS(j.id).open}" title="Mark a part of this video and make it a clip">${ic("scissors")}Clip it yourself<i class="chev"></i></button>` : ""}
         ${j.clips.some(c => c.status === "done") ? `<button class="btn sm icon ghost" data-act="dlall" data-j="${j.id}" title="Download all clips of this video" aria-label="Download all clips of this video">${ic("down")}</button>` : ""}
         <button class="btn sm icon ghost" data-act="deljob" data-j="${j.id}" title="Delete" aria-label="Delete this video and its clips">${ic("trash")}</button>
         <label class="selck" title="Select this video and its clips"><input type="checkbox" data-sel="j:${j.id}" ${sel().has("j:" + j.id) ? "checked" : ""} aria-label="Select this video"></label>`}</div></div>
-    ${busy ? `<div class="bar"><i data-pj="${esc(j.id)}" data-pt="${j.progress || 0}" style="width:${(progShown(j) * 100).toFixed(1)}%"></i></div><div class="busyrow"><p class="sub">${esc(j.stage)} · <span data-pp="${esc(j.id)}">${Math.floor(progShown(j) * 100)}</span>%</p>${/^(starting|pending)-/.test(String(j.id)) ? "" : `<button class="btn sm ghost" data-act="canceljob" data-j="${esc(j.id)}">${ic("x")}Cancel</button>`}</div>` : ""}
+    ${busy ? `<div class="bar" role="progressbar" aria-label="Video progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(progShown(j) * 100)}"><i style="width:${(progShown(j) * 100).toFixed(1)}%"></i></div><div class="busyrow"><p class="sub">${esc(j.stage)} · <span data-pp="${esc(j.id)}">${Math.floor(progShown(j) * 100)}</span>%</p>${/^(starting|pending)-/.test(String(j.id)) ? "" : `<button class="btn sm ghost" data-act="canceljob" data-j="${esc(j.id)}">${ic("x")}Cancel</button>`}</div>` : ""}
     ${j.status === "done" && !j.clips.length && j.kind !== "live" && /nothing clip-worthy/i.test(j.stage || "")
       ? `<div class="noclips"><span class="nc-ic">${ic("scissors")}</span><div><b>No clip-worthy moments found</b><span>The AI didn't rate any moment highly enough. Press Clip anyway and it looks again, closely, and makes clips from the best moments there are.</span></div>
           <button class="btn primary" data-act="clipanyway" data-j="${esc(j.id)}">${ic("scissors")}Clip anyway</button></div>`
@@ -4765,6 +4799,8 @@ function drawSelBar() {
   const n = sel().size, dl = selClips().length, shown = $("#jobs");
   bar.classList.toggle("on", n > 0 && !!shown);
   if (!n) return;
+  $$(".post-tip").forEach(e => e.remove());
+  $$(".clip-tipped").forEach(e => e.classList.remove("clip-tipped"));
   put(bar, `<b>${n} selected</b>
     <button class="btn sm" data-act="selall">Select all</button>
     <button class="btn sm primary" data-act="seldl" ${dl ? "" : "disabled"}>${ic("down")}Download${dl ? ` ${dl} clip${dl === 1 ? "" : "s"}` : ""}</button>
@@ -4799,6 +4835,7 @@ function tipMark(id) {
 function tipPost(list) {
   S.postTipList = list;
   S.postTipT ||= setInterval(() => { if (!document.hidden && !S.postTipShown) tipPost(S.postTipList); }, 1200);   // its clip may only scroll into view later
+  if (innerWidth <= 900 || sel().size) return; // never cover compact controls or the selection toolbar
   if (S.postTipShown || !S.status || !S.accounts || $(".live-tip") || S.status.tour || $("#tour") || $("dialog[open]")) return;
   if (postSoon() || S.accounts.length || tipSeen().includes("postclip")) return;
   let cid = "", jid = "";
@@ -4826,7 +4863,7 @@ function tipPost(list) {
   let gone = 0;
   const follow = () => {
     if (!t.isConnected) return off();
-    if (S.accounts.length) return off();
+    if (S.accounts.length || sel().size || innerWidth <= 900) return off();
     const el = card();
     if (!el) {                                   // redrawn, or they left the page
       gone ||= Date.now();
@@ -4859,10 +4896,68 @@ function tipPost(list) {
   };
   document.body.append(t); follow();
 }
+// The library only filters videos already returned for this account by /api/sync.
+function projectState(j) {
+  if (j.status === "live") return ["live", "Recording"];
+  if (j.status === "error") return ["error", j.stage === "Cancelled" ? "Cancelled" : "Needs attention"];
+  if (["queued", "running"].includes(j.status) || j.clips.some(c => ["queued", "rendering"].includes(c.status))) return ["working", j.status === "queued" ? "Queued" : "Making clips"];
+  if (j.clips.some(c => c.status === "error")) return ["error", "Needs attention"];
+  return ["ready", j.clips.some(c => c.status === "done") ? "Clips ready" : "Finished"];
+}
+function projectTitle(j) { return j.title || j.source?.name || "Untitled video"; }
+function libraryList(list = S.jobs, filter = S.library) {
+  const q = filter.q.trim().toLocaleLowerCase();
+  return list.filter(j => (filter.filter === "all" || projectState(j)[0] === filter.filter) && (!q ||
+    [projectTitle(j), j.uploader, S.creators.find(c => c.id === j.creator)?.name, ...j.clips.map(c => c.title || c.hook)].some(t => String(t || "").toLocaleLowerCase().includes(q))))
+    .sort((a, b) => (filter.sort === "oldest" ? 1 : -1) * ((Number(a.created) || 0) - (Number(b.created) || 0)));
+}
+function libraryTools() {
+  const f = S.library;
+  return `<div class="v3-tools" role="search" aria-label="Find videos"><label>Search videos and clips<input type="search" id="v3Search" placeholder="Search titles or streamers" value="${esc(f.q)}"></label>
+    <label>Status<select id="v3Filter">${opts({all:"All statuses",ready:"Finished",working:"Making clips",live:"Recording",error:"Needs attention"}, f.filter)}</select></label>
+    <label>Sort by<select id="v3Sort">${opts({newest:"Newest first",oldest:"Oldest first"}, f.sort)}</select></label><button class="btn v3-reset" type="button" data-act="v3reset">Clear</button></div>
+    <div class="v3-results"><b>Your videos</b><span id="v3Count" role="status" aria-live="polite"></span></div>`;
+}
+function libraryChange(key, value) {
+  if (S.library[key] === value) return;
+  S.library[key] = value;
+  if (key !== "sort") sel().clear(); // A filtered-out selection must never be included in an unseen bulk action.
+  drawJobs(); drawSelBar();
+}
+function libraryReset() {
+  S.library = {q:"",filter:"all",sort:"newest"}; sel().clear();
+  if ($("#v3Search")) { $("#v3Search").value = ""; $("#v3Filter").value = "all"; $("#v3Sort").value = "newest"; }
+  drawJobs(); drawSelBar();
+}
+document.addEventListener("input", e => { if (e.target.id === "v3Search") libraryChange("q", e.target.value); });
+document.addEventListener("change", e => { if (e.target.id === "v3Filter") libraryChange("filter", e.target.value); if (e.target.id === "v3Sort") libraryChange("sort", e.target.value); });
+function drawHomeRecent() {
+  const root = $("#homeRecent"); if (!root) return;
+  const recent = libraryList(S.jobs, {q:"",filter:"all",sort:"newest"}).slice(0, 3);
+  const status = S.syncState;
+  const body = status === "loading" ? `<div class="v3-load" role="status"><span class="spin"></span>Loading your videos…</div>` : !recent.length ? `<div class="v3-empty">${ic("film")}<span><b>${status === "error" ? "Couldn't load your videos" : "Your videos will appear here"}</b>${status === "error" ? "Try connecting again." : "Upload your first video or paste a link above."}</span><button class="btn" data-act="${status === "error" ? "v3retry" : "focusurl"}">${status === "error" ? "Try again" : "Add a video"}</button></div>` : `<div class="v3-recent">${recent.map(j => {
+    const thumb = j.thumbUrl ? `<img src="${esc(j.thumbUrl)}" alt="" loading="lazy">` : j.thumb ? `<img src="/media/${esc(j.id)}/thumb.jpg" alt="" loading="lazy">` : ic("film");
+    const ready = j.clips.filter(c => c.status === "done").length;
+    return `<button class="v3-project" data-act="v3project" data-j="${esc(j.id)}"><span class="jthumb">${thumb}</span><span><b title="${esc(projectTitle(j))}">${esc(projectTitle(j))}</b><small>${ready} ready clip${ready === 1 ? "" : "s"}</small><span class="v3-state">${esc(projectState(j)[1])}</span></span></button>`;
+  }).join("")}</div>${status === "error" ? `<div class="v3-empty" role="status"><span>Connection lost. Showing the last saved view.</span><button class="btn" data-act="v3retry">Try again</button></div>` : ""}`;
+  put(root, `<section class="v3-section"><div class="v3-heading"><h2>Recent videos</h2><button class="btn sm" data-act="go" data-v="library">All videos</button></div>${body}</section>`);
+}
+function openRecent(id) {
+  if (!jobOf(id)) return toast("This video is no longer available.", "bad");
+  // Open the real video in the library, and keep the matching filter visible.
+  S.library = {q:"",filter:"all",sort:"newest"}; sel().clear(); go("library");
+  const el = $(`#jobs section[data-job="${CSS.escape(id)}"]`);
+  if (el) { el.tabIndex = -1; el.focus({preventScroll:true}); el.scrollIntoView({block:"start", behavior:"instant"}); }
+}
+
 function drawJobs() {
   const root = $("#jobs"); if (!root) return;
   const cid = creatorId();
-  let list = cid ? S.jobs.filter(j => j.creator === cid) : S.jobs;
+  let list = cid ? S.jobs.filter(j => j.creator === cid) : libraryList();
+  if (!cid) {
+    const count = $("#v3Count");
+    if (count) { const label = S.syncState === "error" ? `Connection lost · ${list.length} of ${S.jobs.length} videos` : S.syncState === "loading" ? "Loading…" : `${list.length} of ${S.jobs.length} videos`; if (count.textContent !== label) count.textContent = label; }
+  }
   const liveBox = $("#live");
   if (liveBox) { const lj = list.find(j => j.status === "live");
     if (!lj) put(liveBox, "");
@@ -4870,10 +4965,11 @@ function drawJobs() {
     list = list.filter(j => j.status !== "live"); }
   if (!list.length) {
     root.querySelectorAll("section").forEach(e => e.remove());
-    if (!$(".empty", root)) root.innerHTML = `<div class="empty"><img src="/brand/favicon.svg?v=2" alt=""><b>${cid ? "No clips for this streamer yet" : "No videos yet"}</b>${cid ? "Start recording their stream, or paste a link to one of their videos above." : "Paste a link above and the studio will find the best moments and turn them into clips."}</div>`;
+    const message = S.syncState === "loading" ? `<div class="empty" role="status"><span class="spin"></span><b>Loading videos…</b></div>` : S.syncState === "error" && !S.jobs.length ? `<div class="empty"><b>Couldn't load videos</b><button class="btn" data-act="v3retry">Try again</button></div>` : !cid && S.jobs.length ? `<div class="empty"><b>No videos match</b>Try a different title or status.<button class="btn" data-act="v3reset">Clear filters</button></div>` : `<div class="empty"><img src="/brand/favicon.svg?v=2" alt=""><b>${cid ? "No clips for this streamer yet" : "No videos yet"}</b>${cid ? "Start recording their stream, or paste a link to one of their videos above." : "Paste a link or upload a video above to make your first clips."}<button class="btn" data-act="focusurl">Add a video</button></div>`;
+    if (root.dataset.emptyMessage !== message) { root.innerHTML = message; root.dataset.emptyMessage = message; }
     return;
   }
-  $(".empty", root)?.remove();
+  $(".empty", root)?.remove(); delete root.dataset.emptyMessage;
   const ids = new Set(list.map(j => j.id));
   $$("section[data-job]", root).forEach(el => { if (!ids.has(el.dataset.job)) el.remove(); });
   list.forEach((j, i) => {
@@ -7058,7 +7154,7 @@ $("#clipdlg").addEventListener("click", e => { if (e.target === e.currentTarget)
 /* ============================================================ render + polling */
 function render() {
   drawShell(); drawJobs(); drawStream(); drawSelBar();
-  if (S.view === "overview") drawOverview();
+  if (S.view === "overview") { drawOverview(); drawHomeRecent(); }
   if (S.view === "discover") drawDiscover();
   if (S.view === "overview") drawHomeLive();
   if ($("#clog")) drawLog();
@@ -7068,9 +7164,11 @@ async function tick() {
   try {
     const got = await api("/api/sync?v=" + encodeURIComponent(S.syncV || ""));
     const fresh = !!got.jobs, stale = Date.now() - (S.ovAt || 0) > 20000;
+    const changed = S.syncState !== "ready"; S.syncState = "ready";
     S.syncV = got.v;
     if (!fresh) {                                   // nothing of ours changed on the server
-      if (S.view === "overview" && stale) { S.overview = await api("/api/overview"); S.ovAt = Date.now(); render(); }
+      if (S.view === "overview" && stale) { try { S.overview = await api("/api/overview"); S.ovAt = Date.now(); } catch {} render(); }
+      else if (changed) render();
       return;
     }
     const {jobs, creators, accounts} = got;
@@ -7085,10 +7183,10 @@ async function tick() {
     });
     if (got.ai) S.status.ai = got.ai;
     if (got.unread != null) { const more = got.unread > (S.status.unread || 0); S.status.unread = got.unread; if (more) checkNew(); }
-    if (S.view === "overview") { S.overview = await api("/api/overview"); S.ovAt = Date.now(); loadRising(); }
+    if (S.view === "overview") { try { S.overview = await api("/api/overview"); S.ovAt = Date.now(); } catch {} loadRising(); }
     if (creatorId() && !creator()) return go("overview");
     render();
-  } catch {}
+  } catch { if (S.syncState !== "error") { S.syncState = "error"; render(); } }
 }
 // Back on the tab (or window): ask straight away instead of waiting out the slow background timer, and put a
 // live player that fell behind while hidden back at the live edge.
@@ -7112,6 +7210,8 @@ function loop() {
 }
 
 /* ============================================================ actions */
+// Do not replace an add form while the user is choosing settings or writing a link.
+for (const event of ["input", "change", "click"]) document.addEventListener(event, e => { const form = e.target.closest?.("#addform"); if (form) form.dataset.touched = "1"; }, true);
 document.addEventListener("submit", e => { if (e.target.id === "addform") { e.preventDefault(); makeClips(); } });
 // the Tell AI button stays lit while a note is written
 document.addEventListener("input", e => { const id = e.target.dataset?.ask; if (!id) return;
@@ -7258,7 +7358,10 @@ document.addEventListener("click", async e => {
       return;
     }
     if (a === "langno") return $("#langnote")?.remove();
-    if (a === "menu") return $("#app").classList.toggle("open");
+    if (a === "menu") return setMobileMenu(!$("#app").classList.contains("open"), true);
+    if (a === "v3reset") return libraryReset();
+    if (a === "v3project") return openRecent(d.j);
+    if (a === "v3retry") { b.disabled = true; try { await tick(); } finally { b.disabled = false; } return; }
     if (a === "collapse") { const m = $("#app").classList.toggle("mini"); try { localStorage.setItem("mini", m ? "1" : ""); } catch {} return; }
     if (a === "toggleopts") { const p = $(".composer-opts"), open = !p.classList.contains("open"); slide(p, open); p.inert = !open; b.classList.toggle("on", open); b.setAttribute("aria-expanded", String(open)); return; }
     if (a === "focusurl") return $("#url")?.focus();
@@ -7331,7 +7434,7 @@ document.addEventListener("click", async e => {
     if (a === "selclear") { sel().clear(); return render(); }
     if (a === "selall") {
       const cid = creatorId();
-      (cid ? S.jobs.filter(j => j.creator === cid) : S.jobs).forEach(j => { if (!["queued", "running", "live"].includes(j.status)) { sel().add("j:" + j.id); j.clips.forEach(c => sel().delete(`c:${j.id}:${c.id}`)); } });
+      (cid ? S.jobs.filter(j => j.creator === cid) : libraryList()).forEach(j => { if (!["queued", "running", "live"].includes(j.status)) { sel().add("j:" + j.id); j.clips.forEach(c => sel().delete(`c:${j.id}:${c.id}`)); } });
       return render();
     }
     if (a === "seldel") {
@@ -7854,7 +7957,29 @@ document.addEventListener("click", async e => {
   } catch (err) { b.disabled = false; toast(err.message, "bad"); }
 });
 
-$("#collapseBtn").innerHTML = ic("sidebar"); $("#menuBtn").innerHTML = ic("menu");
+const smallStudio = matchMedia("(max-width:900px)");
+function setMobileMenu(open, moveFocus = false) {
+  const mobile = smallStudio.matches, shown = mobile && open, side = $("#sidebar");
+  $("#app").classList.toggle("open", shown); side.inert = mobile && !shown;
+  $("#main").inert = shown; $("#mobileNav").inert = shown;
+  $("#menuBtn").setAttribute("aria-expanded", String(shown));
+  $("#menuBtn").setAttribute("aria-label", shown ? "Close menu" : "Open menu");
+  if (moveFocus && mobile) (shown ? $("#drawerClose") : $("#menuBtn"))?.focus();
+}
+smallStudio.addEventListener("change", () => setMobileMenu(false));
+document.addEventListener("keydown", e => {
+  if (!$("#app").classList.contains("open")) return;
+  if (e.key === "Escape") { e.preventDefault(); setMobileMenu(false, true); }
+  if (e.key === "Tab") {
+    const items = $$("button:not([disabled]), a[href], input:not([disabled])", $("#sidebar")).filter(el => el.getClientRects().length);
+    if (!items.length) return;
+    if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items.at(-1).focus(); }
+    else if (!e.shiftKey && document.activeElement === items.at(-1)) { e.preventDefault(); items[0].focus(); }
+  }
+});
+
+setMobileMenu(false);
+$("#collapseBtn").innerHTML = ic("sidebar"); $("#menuBtn").innerHTML = ic("menu"); $("#drawerClose").innerHTML = ic("x");
 try { if (localStorage.getItem("mini")) $("#app").classList.add("mini"); } catch {}
 $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck", $("#main").scrollTop > 4), {passive:true});
 (async () => {
@@ -7880,7 +8005,7 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
   setTimeout(() => whatsNewOnce(false, firstTour), 700);
   checkNew(true);
   if (!S.cp.rows) loadCampaigns();          // for the count beside Campaigns in the sidebar
-  Promise.all([loadMyCamps(), loadTpls()]).then(() => { drawShell(); drawCampBar(); if (S.view === "campaigns") drawCampView(); if (creator() && S.ctab === "campaign") drawCreatorForm(); if ($("#add")) drawAdd(S.view === "overview" ? "hero" : "compact"); });
+  Promise.all([loadMyCamps(), loadTpls()]).then(() => { drawShell(); drawCampBar(); if (S.view === "campaigns") drawCampView(); if (creator() && S.ctab === "campaign") drawCreatorForm(); if ($("#add") && !$("#addform")?.dataset.touched && !att().busy && !att().files.length && !att().links.length) drawAdd(S.view === "overview" ? "hero" : "compact"); });
   setInterval(async () => { try { S.status = await api("/api/status"); drawShell(); if (S.view === "overview") drawOverview(); checkNew(); checkRelease(); } catch {} }, 15000);
   setInterval(() => { if (S.view === "schedule" && !document.hidden && !$("#formdlg").open && !$("#schdlg").open) loadSchedule(); }, 30000);   // posts going out, views coming in
   if (S.view !== "overview" && S.view !== "discover") Promise.all([loadFamous(), loadLive()]).then(drawShell);
