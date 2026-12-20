@@ -366,7 +366,8 @@ function drawUsers(a) {
       <span class="sub">Page ${num(L.page)} of ${num(L.pages)}</span><button class="btn sm" data-act="upage" data-p="${L.page + 1}" ${L.page >= L.pages ? "disabled" : ""}>Next</button></div>` : "";
   return `<div class="toolbar"><input type="search" id="q" placeholder="Search by name or email" value="${esc(S.q)}" aria-label="Search accounts">
       <div class="seg">${seg("all", "All")}${seg("disabled", "Disabled")}${seg("admins", "Admins")}</div>
-      <span class="sub">${num(L.total)} of ${num(L.all)}</span></div>
+      <span class="sub">${num(L.total)} of ${num(L.all)}</span>
+      <button class="btn sm primary" data-act="invite">${ic("plus")}Invite</button></div>
     <div class="card"><div class="scroll"><table><tr><th>Account</th><th><button data-act="sort" data-k="created_at" style="all:unset;cursor:pointer;color:${S.sort === "created_at" ? "var(--brand-deep)" : "inherit"}">Joined</button></th>
       <th><button data-act="sort" data-k="last_seen" style="all:unset;cursor:pointer;color:${S.sort === "last_seen" ? "var(--brand-deep)" : "inherit"}">Last active</button></th>
       ${th("ai_calls", "AI calls")}${th("tokens", "AI tokens")}${th("videos", "Videos")}${th("clips", "Clips")}</tr>
@@ -516,6 +517,27 @@ document.addEventListener("click", async e => {
       if (!typed) return;
       await send(`/api/admin/users/${encodeURIComponent(d.id)}/delete`, {confirm: typed});
       toast("Account deleted", "ok"); await load(); return loadUsers();
+    }
+    if (a === "invite") {                       // the owner invites someone; their password is shown once
+      const m = await api("/api/admin/members");
+      if (m.max && !m.free) return toast(`Every place is taken (you and ${m.max} invited member${m.max === 1 ? "" : "s"}). Disable an account to free one.`, "bad");
+      const d = $("#dlg");
+      d.innerHTML = `<form class="dlg" id="invf"><h2>Invite someone</h2><p class="help">${m.max ? `${m.free} of ${m.max} place${m.max === 1 ? "" : "s"} free. ` : ""}They get their own private space: they never see your videos, nor you theirs.</p>
+        <label class="help">Email<input id="inv_e" type="email" required autocomplete="off" style="display:block;width:100%;margin-top:4px"></label>
+        <label class="help">Name (optional)<input id="inv_n" maxlength="120" autocomplete="off" style="display:block;width:100%;margin-top:4px"></label>
+        <div class="dlg-foot"><button type="button" class="btn" data-act="closedlg">Cancel</button><button class="btn primary">Invite</button></div></form>`;
+      d.showModal();
+      $("#invf").onsubmit = async ev => {
+        ev.preventDefault();
+        try {
+          const r = await send("/api/admin/members", {email: $("#inv_e").value, name: $("#inv_n").value});
+          d.innerHTML = `<div class="dlg"><h2>Invited</h2><p class="help">Send ${esc(r.email)} this password yourself. It isn't shown again.</p>
+            <p style="font:600 18px ui-monospace,monospace;user-select:all;margin:12px 0">${esc(r.password)}</p><p class="help">${esc(r.note)}</p>
+            <div class="dlg-foot"><button class="btn primary" data-act="closedlg">Done</button></div></div>`;
+          await load(); loadUsers();
+        } catch (err) { toast(err.message, "bad"); }
+      };
+      return;
     }
     if (a === "logout") { await fetch("/api/auth/logout", {method:"POST"}); location.href = "/"; return; }
   } catch (err) { toast(err.message, "bad"); }

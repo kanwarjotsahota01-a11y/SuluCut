@@ -196,6 +196,9 @@ ACCOUNTS = env("SULUCUT_ACCOUNTS", "1" if CLOUD else "0") == "1" or bool(ONLINE)
 # A private SuluCut (SULUCUT_PRIVATE=1, as on your own Google Cloud server): sign-up is closed, so only the owner and
 # the people they add (python -m studio.online) get in. ONLINE-SULUCUT.bat is always private.
 PRIVATE = env("SULUCUT_PRIVATE", "1" if CLOUD else "0") == "1" or bool(ONLINE)
+# How many people besides the owner may have an account (0: no limit). SULUCUT_MAX_MEMBERS=1 makes SuluCut a
+# two-person studio: the owner and one invited member. Sign-ups, invitations and re-enabling all respect it.
+MAX_MEMBERS = max(0, int(env("SULUCUT_MAX_MEMBERS", "0") or 0))
 
 
 def github_repo(root: Path = ROOT) -> str:
@@ -358,7 +361,7 @@ LIVE_MIN_HEIGHT = int(env("SULUCUT_LIVE_MIN_HEIGHT", "1080"))
 
 # The release people are told about: the What's new pop-up (web/index.html WN_VER is the same string), the bell
 # notice every account gets once, and the "new version" note an open page shows when it is older than this.
-RELEASE = "2026-12-12"
+RELEASE = "2026-12-20"
 RELEASE_NOTICE = env("SULUCUT_RELEASE_NOTICE", "1") == "1"
 
 # https served by SuluCut itself, without a web server in front: both files set, and the site answers on https.

@@ -181,6 +181,22 @@ def user_ids() -> list:
         return [r[0] for r in c.execute(sa.select(db.users.c.id).where(db.users.c.disabled == sa.false()))]
 
 
+def members_full(c, plus: int = 0) -> bool:
+    """Are all the seats taken? Seats: the owner plus SULUCUT_MAX_MEMBERS people with an account that is not disabled
+    (the owner is an admin, and admins are not counted as members)."""
+    if not config.MAX_MEMBERS:
+        return False
+    n = c.execute(sa.select(sa.func.count()).select_from(db.users).where(db.users.c.disabled == sa.false(),
+                                                                         db.users.c.is_admin == sa.false())).scalar()
+    return n + plus >= config.MAX_MEMBERS
+
+
+def seats_note() -> str:
+    n = config.MAX_MEMBERS
+    return (f"This SuluCut is private: its owner and {n} invited member{'s' if n != 1 else ''}, and every place is taken. "
+            "The owner can disable an account to free a place.")
+
+
 def signup_open():
     if config.PRIVATE:
         raise AuthError("This SuluCut is private. Ask its owner to add you.")
@@ -194,6 +210,8 @@ def _create(email: str, name: str, password_hash=None, google_sub=None):
     with db.engine.begin() as c:
         if c.execute(sa.select(db.users.c.id).where(db.users.c.email == email)).first():
             raise AuthError("There is already an account with that email. Sign in instead.")
+        if config.MAX_MEMBERS and members_full(c):
+            raise AuthError(seats_note())
         first = c.execute(sa.select(sa.func.count()).select_from(db.users)).scalar() == 0
         # Every new account is a normal user. Admins are made by hand on the server: python -m studio.admin grant <email>
         c.execute(db.users.insert().values(id=uid, email=email, name=name.strip()[:120], password_hash=password_hash,

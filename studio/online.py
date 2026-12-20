@@ -140,6 +140,10 @@ def add_friend(email: str, name: str = "") -> str:
     if old:
         if old.id == owner().id:
             raise auth.AuthError("That is your own email.")
+        if old.disabled and config.MAX_MEMBERS:
+            with db.engine.connect() as c:
+                if auth.members_full(c):
+                    raise auth.AuthError(auth.seats_note())
         with db.engine.begin() as c:
             c.execute(db.users.update().where(db.users.c.id == old.id).values(password_hash=auth.hash_password(password), disabled=False))
             c.execute(db.sessions.delete().where(db.sessions.c.user_id == old.id))

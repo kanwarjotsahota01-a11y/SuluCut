@@ -163,6 +163,9 @@ def set_disabled(admin, uid: str, off) -> dict:
             raise Refused("You can't disable your own account.")
         if target.is_admin:
             raise Refused("Admin accounts can't be disabled from here.")
+        from . import auth as _auth
+        if not off and target.disabled and _auth.members_full(c):
+            raise Refused(_auth.seats_note())
         c.execute(db.users.update().where(db.users.c.id == uid).values(disabled=off))
         if off:
             c.execute(db.sessions.delete().where(db.sessions.c.user_id == uid))   # signed out everywhere, at once

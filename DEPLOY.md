@@ -24,6 +24,35 @@ SuluCut runs as three containers on one Linux server: the app, PostgreSQL, and C
    admin, and no page or web request can make someone an admin: only that command can.
 6. Sign in as that admin, open **Settings, AI**, and add your AI key there (or put it in `.env`).
 
+## A private studio for two people (owner + one member) on a VPS
+
+SuluCut V2 can be a private studio for exactly two people. In `.env`:
+
+```
+SULUCUT_ACCOUNTS=1
+SULUCUT_PRIVATE=1          # nobody can sign up
+SULUCUT_MAX_MEMBERS=1      # the owner and one invited member
+SULUCUT_OWNER_EMAIL=you@example.com          # set on the server only, never committed
+SULUCUT_OWNER_PASSWORD=a-long-password-here
+SULUCUT_EXPORT_SLOTS=1
+```
+
+`docker compose up -d --build`, sign in with the owner's email and password, open `/admin`, **Users, Invite**, and
+send the password it shows (once) to your member yourself. Disabling their account in the same place signs them
+out everywhere at once and frees the place. Every video, clip, export and caption file is only reachable by the
+account that made it: the server checks the session on every request and never trusts an id sent by the browser.
+
+**Sizing for a 6 vCPU / 12 GB VPS.** Measured with `tools/benchmark.py` (see `docs/BENCHMARKS.md`): drawing one
+30-second clip is CPU work that scales with cores, and several clips at once share the processors rather than
+finishing sooner; memory stayed near 1.5 GB with six 30-second clips drawn together. Six clips at once therefore
+queue safely rather than crash the server. Run `python tools/benchmark.py` on the VPS itself and keep
+`SULUCUT_RENDER_PIECES` and `SULUCUT_EXPORT_SLOTS` where the "seconds per clip" stops improving. Your own computer
+does not need to stay on: everything runs on the server.
+
+**Backups.** Everything is in the Docker volumes: the data folder (videos, clips, exports, captions, `ai.json`) and
+PostgreSQL. Back up with `docker compose exec db pg_dump -U sulucut sulucut > sulucut.sql` and a copy of the data
+volume; restore by loading the dump into a fresh database and putting the data folder back before starting the app.
+
 ## Connecting YouTube, Instagram and TikTok
 
 People connect their accounts with one click in **Settings, Connected apps**: they press Connect, sign in on the

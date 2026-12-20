@@ -1,7 +1,7 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="web/brand/logo-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="web/brand/logo-silver.svg">
   <img src="web/brand/logo.svg" alt="SuluCut" width="320">
 </picture>
 
@@ -24,6 +24,28 @@ live stream and clip the highlights while the stream is still running.
 | Edit every clip | Design your own caption styles |
 |---|---|
 | ![A finished clip with its title, caption and hashtags](docs/clip.jpg) | ![The style editor](docs/styles.jpg) |
+
+## New in V2.0 PRO MAX ULTIMATE
+
+<img src="docs/images/readme-header.png" alt="SuluCut V2: Create. Clip. Edit. Publish." width="840">
+
+- **20 Pro caption styles** that really move in the finished clip: bounce, karaoke sweep, typewriter, fade, slide,
+  neon glow, rainbow and impact, on top of Pop, Box and Fill.
+- **Captions in their own letters**: Punjabi in Gurmukhi (new), Hindi in Devanagari, Urdu right to left.
+- **Fix captions word by word**: change a word or its timing, split or join words, undo and redo, then re-make.
+  Download the captions as **SRT, WebVTT (each word timed) or JSON**.
+- **Virality Potential**: a 0-100 score with the nine measured parts behind it. An estimate, not a promise of views.
+- **Export your way**: MP4 (H.264 or H.265) or WebM, 720p to 4K, 24/30/60 fps, your own bitrate, checked with
+  ffprobe before you download it. No watermark.
+- **A private studio for two**: `SULUCUT_MAX_MEMBERS=1` and invite your one member from the admin page.
+- **Silver look**, with the classic violet one click away in Settings, Appearance.
+
+| The 20 Pro caption styles (real rendered frames) | Gurmukhi · Devanagari · Urdu |
+|---|---|
+| ![20 Pro caption styles](docs/images/pro-captions.png) | ![Punjabi](docs/images/captions-pa.png) ![Hindi](docs/images/captions-hi.png) ![Urdu](docs/images/captions-ur.png) |
+
+What was tested and how, and what is not done yet: [docs/V2-STATUS.md](docs/V2-STATUS.md). Measured speed and memory:
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Download
 

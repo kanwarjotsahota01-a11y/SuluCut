@@ -30,7 +30,7 @@ except Exception:  # noqa: BLE001 - not there: Fix YouTube puts it back, and it 
 from . import admin as admins
 from . import campaigns, discover, rising
 from . import account, load, online, shortcut, updates
-from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, jobs, live, media, posting,
+from . import (accounts, ai, alerts, auth, brain, captions, config, export, creators, ctx, db, jobs, live, media, posting,
                profiles, render, safe, templates, transcribe, usage)
 
 from . import tools as _tools  # noqa: E402
@@ -1426,6 +1426,74 @@ def _clip_or_404(jid: str, cid: str):
     return job, clip
 
 
+@app.get("/api/jobs/{jid}/clips/{cid}/words")
+def clip_words(jid: str, cid: str):
+    """The words a clip's captions are drawn with (times in seconds of the whole video), for the caption editor."""
+    job, clip = _clip_or_404(jid, cid)
+    words = clip.get("cap_words") or clip.get("drawn_words") or []
+    return {"words": words, "hand": bool(clip.get("cap_words")), "start": clip["start"], "end": clip["end"],
+            "script": captions.script_of(words), "rtl": captions.script_of(words) == "ur"}
+
+
+@app.get("/api/jobs/{jid}/clips/{cid}/captions.{kind}")
+def clip_caption_file(jid: str, cid: str, kind: str):
+    """The clip's captions as a file: SRT, WebVTT (each word timed) or JSON, timed from the clip's own start."""
+    job, clip = _clip_or_404(jid, cid)
+    if kind not in ("srt", "vtt", "json"):
+        raise HTTPException(404, "Captions come as .srt, .vtt or .json")
+    words = captions.relative(clip.get("cap_words") or clip.get("drawn_words") or [], clip["start"])
+    if not words:
+        raise HTTPException(404, "This clip has no captions yet. Make it (or make it again) first.")
+    body = {"srt": captions.to_srt, "vtt": captions.to_vtt}.get(kind)
+    text = body(words) if body else captions.to_json(words, clip=clip.get("title") or clip.get("hook") or "",
+                                                     duration=round(clip["end"] - clip["start"], 2),
+                                                     script=captions.script_of(words) or "latin")
+    name = re.sub(r"[^A-Za-z0-9\- ]+", "", (clip.get("title") or clip.get("hook") or "clip"))[:60].strip() or "clip"
+    media_type = {"srt": "application/x-subrip", "vtt": "text/vtt", "json": "application/json"}[kind]
+    return Response(text, media_type=media_type + "; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.{kind}"', "Cache-Control": "no-store"})
+
+
+@app.post("/api/jobs/{jid}/clips/{cid}/exports")
+def clip_export(jid: str, cid: str, body: dict = Body(...)):
+    """Save a finished clip again as MP4 (H.264 or H.265) or WebM, at 720p to 4K, at 24, 30 or 60 frames a second."""
+    job, clip = _clip_or_404(jid, cid)
+    _throttle("export:" + ctx.uid(), 30, 600, "That's a lot of exports in a short time. Wait a few minutes.")
+    try:
+        return export.start(job, clip, export.clean(body), jobs.save)
+    except export.BadExport as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/jobs/{jid}/clips/{cid}/exports/{eid}/retry")
+def clip_export_retry(jid: str, cid: str, eid: str):
+    job, clip = _clip_or_404(jid, cid)
+    old = next((e for e in clip.get("exports") or [] if e["id"] == eid), None)
+    if not old:
+        raise HTTPException(404, "No such export")
+    try:
+        return export.start(job, clip, export.clean(old), jobs.save)
+    except export.BadExport as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/jobs/{jid}/clips/{cid}/exports/{eid}")
+def clip_export_stop(jid: str, cid: str, eid: str):
+    """Stop an export being made, or remove a finished one. The clip itself is never touched."""
+    job, clip = _clip_or_404(jid, cid)
+    e = next((e for e in clip.get("exports") or [] if e["id"] == eid), None)
+    if not e:
+        raise HTTPException(404, "No such export")
+    if e["status"] in ("queued", "running"):
+        export.stop(eid)
+        e.update(status="stopped")
+    else:
+        (Path(job["dir"]) / "clips" / Path(e["file"]).name).unlink(missing_ok=True)
+        clip["exports"] = [x for x in clip["exports"] if x["id"] != eid]
+    jobs.save(job)
+    return {"ok": True}
+
+
 @app.put("/api/jobs/{jid}/clips/{cid}/text")
 def clip_text(jid: str, cid: str, body: dict = Body(...)):
     """Save a clip's title, description and hashtags. The video is not made again."""
@@ -1562,18 +1630,23 @@ def delete_my_account(request: Request, body: dict = Body(...)):
 
 @app.get("/media/{jid}/{name}")
 def media_file(jid: str, name: str, download: int = 0):
-    if not re.fullmatch(r"[\w\-]+\.(mp4|jpg)", name):
+    if not re.fullmatch(r"[\w\-]+\.(mp4|jpg|webm)", name):
         raise HTTPException(404)
     job = _job_or_404(jid)
     f = Path(job["dir"]) / "clips" / name
     if not f.is_file():
         raise HTTPException(404)
     save_as = name
-    if download and name.endswith(".mp4"):
+    if download and name.endswith((".mp4", ".webm")):
         # a clip is saved under its title, not "clip01.mp4", the same as when several are downloaded as a zip
         clip = next((c for c in job.get("clips", []) if Path(str(c.get("file") or "")).name == name), None)
         if clip:
             save_as = account.clip_title_name(clip, Path(name).stem) + ".mp4"
+        else:                                  # an export: the clip's title and the format chosen
+            for c in job.get("clips", []):
+                e = next((e for e in c.get("exports") or [] if e.get("file") == name), None)
+                if e:
+                    save_as = f"{account.clip_title_name(c, c['id'])} {e['height']}p{'' if e['fps'] == 'source' else ' ' + str(e['fps']) + 'fps'}{Path(name).suffix}"
     return FileResponse(f, filename=save_as if download else None, headers={"Cache-Control": "private, max-age=300"})
 
 
@@ -2764,6 +2837,29 @@ def _uid_ok(uid: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9_]{6,40}", uid):
         raise HTTPException(404)
     return uid
+
+
+@app.get("/api/admin/members")
+def admin_members(request: Request):
+    """The owner's seats: how many people may be invited, and who has an account."""
+    _admin(request)
+    people = [{"id": u.id, "email": u.email, "name": u.name or "", "disabled": bool(u.disabled)} for u in online.friends()]
+    return {"max": config.MAX_MEMBERS, "private": config.PRIVATE, "members": people,
+            "free": None if not config.MAX_MEMBERS else max(0, config.MAX_MEMBERS - sum(1 for m in people if not m["disabled"]))}
+
+
+@app.post("/api/admin/members")
+def admin_invite(request: Request, body: dict = Body(...)):
+    """The owner invites someone: their account is made (or brought back) with a new password, shown once, to send them."""
+    _admin(request)
+    _throttle("invite:" + ctx.uid(), 10, 3600, "That's a lot of invitations. Wait a while.")
+    email, name = str(body.get("email") or "").strip()[:200], str(body.get("name") or "").strip()[:120]
+    try:
+        password = online.add_friend(email, name)
+    except auth.AuthError as e:
+        raise HTTPException(400, str(e))
+    return {"email": email.lower(), "password": password,
+            "note": "Send this password to them yourself. It isn't shown again; inviting them again makes a new one."}
 
 
 @app.get("/api/admin/overview")

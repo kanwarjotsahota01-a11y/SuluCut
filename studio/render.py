@@ -27,7 +27,8 @@ HOOK = {"font": "Poppins ExtraBold", "size": 96, "ink": "14100E", "box": "FFFFFF
 # Urdu and Hindi in their own script: drawn with these whatever the style's font (its letters are Latin only), a
 # whole line at a time so the caption engine joins the letters and runs Urdu right to left
 # (heavy, rounded faces made for screens: the calligraphic Nastaliq and the thin Devanagari read badly on a video)
-SCRIPT_FONTS = {"ur": ("Noto Sans Arabic ExtraBold", "NotoSansArabic-ExtraBold.ttf", 1.0), "hi": ("Poppins ExtraBold", "Poppins-ExtraBold.ttf", 1.0)}
+SCRIPT_FONTS = {"ur": ("Noto Sans Arabic ExtraBold", "NotoSansArabic-ExtraBold.ttf", 1.0), "hi": ("Poppins ExtraBold", "Poppins-ExtraBold.ttf", 1.0),
+                "pa": ("Noto Sans Gurmukhi ExtraBold", "NotoSansGurmukhi-ExtraBold.ttf", 1.0)}   # Punjabi in Gurmukhi
 SIDE_MARGIN = 72  # a heading kept to a side: this far from the edge
 FONT_FILES = {**templates.FONTS, **{n: f for n, f, _ in SCRIPT_FONTS.values()}}
 CAP_MAX_W = 960   # captions never run wider than this, whatever is said
@@ -432,7 +433,32 @@ def _round_box(x0, y0, x1, y1, r):
             f"l {n(x0)} {n(y0 + r)} b {n(x0)} {n(y0)} {n(x0)} {n(y0)} {n(x0 + r)} {n(y0)}")
 
 
-_SCRIPT_RANGES = {"ur": re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]"), "hi": re.compile(r"[\u0900-\u097F]")}
+_SCRIPT_RANGES = {"ur": re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]"), "hi": re.compile(r"[\u0900-\u097F]"),
+                  "pa": re.compile(r"[\u0A00-\u0A7F]")}
+# Rainbow: the word being said takes the next of these colours (ASS colours are blue, green, red)
+RAINBOW = ("303BFF", "0095FF", "00E6FF", "59C734", "EED322", "F6823B", "F755A8", "D84FFF")
+
+
+def _enter(anim, cx, cy, size, wd, outline, p, ms):
+    """How a word comes in when it is said, for the animations where words show up one at a time (templates.APPEAR).
+    cx, cy: its middle; ms: how long it is said, so a quick word still gets all of its entrance."""
+    q = lambda v: f"{v:.0f}"                                                         # noqa: E731
+    d = max(80, min(220, int(ms)))
+    if anim == "bounce":                     # dropped in from above, squashes, settles
+        return (f"\\an5\\move({q(cx)},{q(cy - size * 0.6)},{q(cx)},{q(cy)},0,{d})\\fs{size}\\fscx70\\fscy130"
+                f"\\t(0,{d},\\fscx112\\fscy90)\\t({d},{d + 110},\\fscx100\\fscy100)")
+    if anim == "slide":                      # rises up from just below, fading in
+        return f"\\an5\\move({q(cx)},{q(cy + size * 0.45)},{q(cx)},{q(cy)},0,{d})\\fs{size}\\alpha&HFF&\\t(0,{d},\\alpha&H00&)"
+    if anim == "fade":                       # fades in out of a soft blur
+        return f"\\an5\\pos({q(cx)},{q(cy)})\\fs{size}\\alpha&HFF&\\blur8\\t(0,{d + 60},\\alpha&H00&\\blur0)"
+    if anim == "type":                       # typed out left to right: a window over the word opens
+        pad = outline + 8
+        x0, x1, y0, y1 = cx - wd / 2 - pad, cx + wd / 2 + pad, cy - size, cy + size
+        t = max(120, min(420, int(ms * 0.8)))
+        return f"\\an5\\pos({q(cx)},{q(cy)})\\fs{size}\\clip({q(x0)},{q(y0)},{q(x0 + 1)},{q(y1)})\\t(0,{t},\\clip({q(x0)},{q(y0)},{q(x1)},{q(y1)}))"
+    # impact: slammed onto the screen, big and tilted, then snaps to size
+    return (f"\\an5\\pos({q(cx)},{q(cy)})\\fs{size}\\fscx185\\fscy185\\frz-8\\alpha&H70&"
+            f"\\t(0,110,\\fscx{p}\\fscy{p}\\frz0\\alpha&H00&)\\t(110,210,\\fscx100\\fscy100)")
 
 
 def _in_script(text, script) -> bool:
@@ -533,7 +559,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             def line(on):
                 parts = []
                 for i, t in enumerate(texts):
-                    lit = st["anim"] != "none" and (i == on or (st["anim"] == "fill" and 0 <= i < on))
+                    lit = st["anim"] != "none" and (i == on or (st["anim"] in ("fill", "karaoke") and 0 <= i < on))
                     parts.append(f"{{\\c&H{st['active'] if lit else base[i]}&}}{t}")
                 return " ".join(parts)
             marks = [max(g_start, x["s"] - start) for x in g] + [g_end]
@@ -547,6 +573,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 if b - a >= 0.02:
                     ev.append(f"Dialogue: 1,{_ts(a)},{_ts(b)},Cap,,0,0,0,,{{{pos}}}{line(i)}")
         return head + "\n".join(ev) + "\n"
+    said_n = -1                                          # words drawn so far (Rainbow takes the next colour)
     for gi, g in enumerate(groups):
         g_start = max(0.0, g[0]["s"] - start)
         g_end = min(g[-1]["e"] + 0.25, groups[gi + 1][0]["s"] if gi + 1 < len(groups) else end) - start
@@ -584,8 +611,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         for i, (w, t) in enumerate(zip(g, texts)):
             wd = f.width(t, size)
             p = max(104, min(st["pop"], 100 + int(2200 / max(wd, 1)))) if st["pop"] > 100 else 100   # long words grow less, so they never touch their neighbours
-            pos = f"\\an5\\pos({x + wd / 2:.0f},{cy:.0f})\\fs{size}"
+            if st["anim"] in ("impact", "rainbow") and p == 100:
+                p = 108
+            cx = x + wd / 2
+            pos = f"\\an5\\pos({cx:.0f},{cy:.0f})\\fs{size}"
             x += wd + gap
+            said_n += 1
             a = max(g_start, w["s"] - start)
             b = (g[i + 1]["s"] - start) if i + 1 < len(g) else g_end
             base = st["strong"] if _key(w["w"]) in strong else st["base"]
@@ -593,8 +624,39 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             if anim == "none":                                                        # plain: the words just sit there
                 ev.append(f"Dialogue: 1,{_ts(g_start)},{_ts(g_end)},Cap,,0,0,0,,{{{pos}\\c&H{base}&}}{t}")
                 continue
-            if a - g_start >= 0.02:                                                   # waiting to be said
+            appear = anim in templates.APPEAR
+            if a - g_start >= 0.02 and not appear:                                    # waiting to be said
                 ev.append(f"Dialogue: 1,{_ts(g_start)},{_ts(a)},Cap,,0,0,0,,{{{pos}\\c&H{base}&}}{t}")
+            if anim == "karaoke":                       # its colour sweeps across it while it is said, then it stays lit
+                cs = max(1, int(round(max(b - a, 0.05) * 100)))
+                ev.append(f"Dialogue: 2,{_ts(a)},{_ts(g_end)},Cap,,0,0,0,,{{{pos}\\1c&H{st['active']}&\\2c&H{base}&\\kf{cs}}}{t}")
+                continue
+            if appear:                                  # it comes in as it is said, in its colour; then it stays
+                enter = _enter(anim, cx, cy, size, wd, st["outline"], p, (b - a) * 1000)
+                if b - a >= 0.02:
+                    ev.append(f"Dialogue: 2,{_ts(a)},{_ts(b)},Cap,,0,0,0,,{{{enter}\\c&H{st['active']}&}}{t}")
+                    if g_end - b >= 0.02:
+                        ev.append(f"Dialogue: 1,{_ts(b)},{_ts(g_end)},Cap,,0,0,0,,{{{pos}\\c&H{base}&}}{t}")
+                elif g_end - a >= 0.02:
+                    ev.append(f"Dialogue: 1,{_ts(a)},{_ts(g_end)},Cap,,0,0,0,,{{{enter}\\c&H{base}&}}{t}")
+                continue
+            if anim == "glow":                          # a soft halo of its colour round the word being said
+                if b - a >= 0.02:
+                    ev.append(f"Dialogue: 1,{_ts(a)},{_ts(b)},Cap,,0,0,0,,{{{pos}\\c&H{st['active']}&\\3c&H{st['active']}&"
+                              f"\\bord{st['outline'] + 10}\\shad0\\blur14\\alpha&H30&}}{t}")
+                    ev.append(f"Dialogue: 2,{_ts(a)},{_ts(b)},Cap,,0,0,0,,{{{pos}\\c&HFFFFFF&\\3c&H{st['active']}&\\bord{max(3, st['outline'] // 2)}"
+                              f"\\shad0\\blur1\\fscx{p}\\fscy{p}}}{t}")
+                if g_end - b >= 0.02:
+                    ev.append(f"Dialogue: 1,{_ts(b)},{_ts(g_end)},Cap,,0,0,0,,{{{pos}\\c&H{base}&}}{t}")
+                continue
+            if anim == "rainbow":                       # each word said takes the next colour of the rainbow, with a pop
+                col = RAINBOW[said_n % len(RAINBOW)]
+                if b - a >= 0.02:
+                    ev.append(f"Dialogue: 2,{_ts(a)},{_ts(b)},Cap,,0,0,0,,{{{pos}\\c&H{col}&\\fscx94\\fscy94"
+                              f"\\t(0,90,\\fscx{p}\\fscy{p})\\t(90,200,\\fscx{p - 4}\\fscy{p - 4})}}{t}")
+                if g_end - b >= 0.02:
+                    ev.append(f"Dialogue: 1,{_ts(b)},{_ts(g_end)},Cap,,0,0,0,,{{{pos}\\c&H{col}&}}{t}")
+                continue
             if b - a >= 0.02:                                                         # being said
                 if anim == "pop":                                                     # its colour and a quick pop, in front
                     ev.append(f"Dialogue: 2,{_ts(a)},{_ts(b)},Cap,,0,0,0,,{{{pos}\\c&H{st['active']}&\\fscx94\\fscy94"

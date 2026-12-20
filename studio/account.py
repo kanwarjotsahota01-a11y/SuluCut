@@ -49,6 +49,9 @@ def delete_clip(jid: str, cid: str) -> bool:
             p.unlink(missing_ok=True)
     for left in (d / "clips").glob(f"{cid}.src.*"):    # an older piece for this clip, from before it was fetched again
         left.unlink(missing_ok=True)
+    for e in clip.get("exports") or []:                # its exports (other formats and sizes)
+        if e.get("file"):
+            (d / "clips" / Path(str(e["file"])).name).unlink(missing_ok=True)
     ctx.bump()
     return True
 

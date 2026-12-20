@@ -69,6 +69,9 @@ are there, and only then offer to delete the old folder. Never delete anything w
 - **What's new**: for a release people will notice, rewrite `WN` in `web/index.html` (a short title and one plain
   line each, with a small drawing from `WN_ART`), and set the same date in `WN_VER` and `config.RELEASE`. Everyone then
   sees it once, and the "SuluCut is updated" banner's See what's new opens it.
-- **Pages** are plain HTML, CSS and JavaScript. Keep the existing palette (the colour names in `:root`: dark, violet `--brand`, cyan `--accent`), no shadows, and hover states that
-  change colour only.
+- **Pages** are plain HTML, CSS and JavaScript. Use the colour names in `:root` (never a colour typed in by hand): they
+  have two sets, the V2 Silver look (`html[data-theme="silver"]`, the default) and the classic violet/cyan, picked in
+  Settings, Appearance. Text on `--brand` uses `--on-brand`. No shadows, and hover states that change colour only.
+- **Captions**: an animation is added in two places, `templates.ANIMS` (and `APPEAR` if words show up as said) and
+  `render.build_ass`; `tests/test_pro_captions.py` renders every look and fails if two look the same.
 - Comments and messages are written in plain language for people who do not program. Keep that tone.
