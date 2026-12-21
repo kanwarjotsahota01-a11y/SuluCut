@@ -77,6 +77,8 @@ input[type=range]{width:100%;padding:0;accent-color:var(--brand)}.grid{display:g
 #properties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#properties label{min-width:0}#properties input,#properties select,#properties textarea{width:100%;min-width:0}textarea{font:inherit;color:var(--text);background:var(--muted);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:8px;resize:vertical}.wide{grid-column:1/-1}
 #templatesList,#starterList{width:100%}#dropZone{border:1px dashed var(--line-2);border-radius:var(--r-sm);padding:10px}#dropZone.over{border-color:var(--accent);background:var(--brand-soft)}
 @media(max-width:760px){#previewFrame{height:55vh}.layerRow button{font-size:13px}#selectionBox{border-width:2px}#resizeHandle{width:22px;height:22px;bottom:-8px;right:-8px}}
+#v5Timeline{display:grid;gap:8px;min-width:0}#v5Tracks{width:100%;height:auto;display:block;background:var(--muted);border:1px solid var(--line);border-radius:var(--r-sm);cursor:crosshair}
+#v5Timeline label{min-width:0}#v5Timeline input,#v5Timeline select{width:100%}
 </style></head>
 <body>
 <header><a href="/app" aria-label="SuluCut home"><img src="/brand/logo-silver.svg" alt="SuluCut"></a><strong>Instagram Reels Captions</strong><a href="/app">Back to studio</a></header>
@@ -99,6 +101,14 @@ input[type=range]{width:100%;padding:0;accent-color:var(--brand)}.grid{display:g
 <div id="previewFrame"><div id="canvasStage"><img id="wallpaper" hidden alt=""><div id="darkOverlay"></div><video id="video" playsinline preload="metadata"></video><div class="caption" id="caption" dir="auto"><div id="captionText"></div></div><div id="overlayTexts"></div><div id="guide" hidden></div><div id="centerX" hidden></div><div id="centerY" hidden></div><div id="selectionBox" hidden><div id="resizeHandle" title="Resize selected layer"></div></div></div><div id="previewBlank">Upload or select a video to begin.</div></div>
 <div class="row"><label class="row"><input type="checkbox" id="guides" checked> Reels safe zone</label><label class="row"><input type="checkbox" id="captionsOn" checked> Preview captions</label><label class="row"><input type="checkbox" id="moveCaption" checked> Transform selected layer</label></div>
 <div class="row"><button id="play" disabled>Play</button><button id="mute" disabled>Mute</button><label class="grow">Timeline zoom<input type="range" id="zoomTimeline" min="1" max="10" value="1"></label></div><canvas id="wave" width="900" height="80" aria-label="Audio waveform, click to seek"></canvas><input id="timeline" type="range" min="0" max="1" value="0" step=".01" aria-label="Video timeline"><div class="row spread"><small id="time">0:00 / 0:00</small><small>Original audio · Full duration</small></div>
+<section id="v5Timeline" hidden aria-label="Multi-track timeline">
+<div class="row spread"><h3>Editing timeline</h3><div class="row"><button id="v5Prev" type="button" aria-label="Previous source frame">−1 frame</button><button id="v5Next" type="button" aria-label="Next source frame">+1 frame</button></div></div>
+<canvas id="v5Tracks" width="900" height="100" aria-label="Source video, caption, and text tracks. Click a segment to select or seek."></canvas>
+<small id="v5Viewport"></small>
+<label>Timing target<select id="v5Target"><option value="">Select a caption or text layer</option></select></label>
+<div class="grid"><label>Start (seconds)<input id="v5Start" type="number" step=".001" min="0"></label><label>End (seconds)<input id="v5End" type="number" step=".001" min="0"></label></div>
+<button id="v5Apply" type="button" disabled>Apply timing</button><small>Edits caption and text timing only; the source remains full length. Frame stepping uses the reported source rate.</small>
+</section>
 <div id="status" role="status" aria-live="polite">Ready to upload.</div><progress id="progress" hidden max="100"></progress>
 <div class="row"><button id="cancel" disabled>Cancel processing</button><button id="retry" disabled>Regenerate captions</button><button id="delete" disabled>Delete project</button></div>
 </div>
@@ -111,7 +121,7 @@ input[type=range]{width:100%;padding:0;accent-color:var(--brand)}.grid{display:g
 <div class="row muted"><small>Review word · Start (s) · End (s)</small></div><div id="wordList"></div></div></section>
 </section>
 <aside class="stack stylePanel">
-<section class="panel stack" id="layerTools" hidden><div class="row spread"><h2>Layers</h2><small>Top to bottom</small></div><div class="row"><button id="addHeadline">+ Headline</button><button id="addName">+ Creator name</button></div><div id="layers"></div><div class="row"><button id="upLayer">Up</button><button id="downLayer">Down</button><button id="duplicateLayer">Duplicate text</button><button id="removeLayer">Remove text</button></div><h3 id="propertyTitle">Layer properties</h3><div id="properties"></div><label class="row" id="lockAspectRow"><input id="lockAspect" type="checkbox" checked> Lock aspect ratio when dragging resize</label><label id="wallpaperUploadRow" hidden>Upload wallpaper<input id="wallpaperUpload" type="file" accept="image/jpeg,image/png,image/webp"></label><small>Drag the outlined layer or resize using its corner. The canvas clips elements at its edges.</small></section>
+<section class="panel stack" id="layerTools" hidden><div class="row spread"><h2>Layers</h2><small>Top to bottom</small></div><div class="row"><button id="addHeadline">+ Headline</button><button id="addName">+ Creator name</button></div><div id="layers"></div><div class="row"><button id="upLayer">Up</button><button id="downLayer">Down</button><button id="duplicateLayer">Duplicate text</button><button id="removeLayer">Remove text</button></div><h3 id="propertyTitle">Layer properties</h3><div class="row" id="v5Align" aria-label="Align selected layer"><button type="button" data-align="left">Left</button><button type="button" data-align="center">Center X</button><button type="button" data-align="right">Right</button><button type="button" data-align="top">Top</button><button type="button" data-align="middle">Center Y</button><button type="button" data-align="bottom">Bottom</button></div><div id="properties"></div><label class="row" id="lockAspectRow"><input id="lockAspect" type="checkbox" checked> Lock aspect ratio when dragging resize</label><label id="wallpaperUploadRow" hidden>Upload wallpaper<input id="wallpaperUpload" type="file" accept="image/jpeg,image/png,image/webp"></label><small>Drag the outlined layer or resize using its corner. The canvas clips elements at its edges.</small></section>
 <section class="panel stack"><h2>Caption styles</h2><div id="styles"></div><p>Preview uses the same layout coordinates; final animation and font shaping can differ slightly.</p><div id="custom" class="grid">
 <label>Font<select data-k="font" id="font"></select></label><label>Animation<select data-k="anim" id="animation"></select></label>
 <label>Size<input type="number" min="25" max="140" data-k="size"></label><label>Weight<select data-k="weight"><option value="400">Regular</option><option value="700">Bold</option><option value="900">Heavy</option></select></label>
@@ -130,4 +140,4 @@ input[type=range]{width:100%;padding:0;accent-color:var(--brand)}.grid{display:g
 <div class="row"><a id="srt" hidden>SRT</a><a id="vtt" hidden>VTT</a><a id="txt" hidden>TXT</a></div><small>H.264 + AAC · No watermark · Keeps the entire recording. Wallpaper and enabled layers are included.</small>
 </section></aside></div>
 </main>
-<script src="/assets/instagram.js?v=4"></script></body></html>
+<script src="/assets/instagram-timeline.js?v=5"></script><script src="/assets/instagram.js?v=5"></script></body></html>

@@ -13,7 +13,7 @@ function time(s){return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2
 function button(id,enabled){$(id).disabled=!enabled}
 function snapshot(){return copy(payload())}
 function checkpoint(){past.push(snapshot());if(past.length>35)past.shift();future=[]}
-function mark(){updateScene();groupWords=null;lastCaptionKey="";dirty=true;project.exported=false;$("saved").textContent="Unsaved changes";editButtons();$("download").hidden=true;clearTimeout(timer);timer=setTimeout(()=>save().catch(e=>message(e.message,true)),950)}
+function mark(){v5Refresh();updateScene();groupWords=null;lastCaptionKey="";dirty=true;project.exported=false;$("saved").textContent="Unsaved changes";editButtons();$("download").hidden=true;clearTimeout(timer);timer=setTimeout(()=>save().catch(e=>message(e.message,true)),950)}
 async function save(){
   clearTimeout(timer);
   if(!project||!dirty||busy(project))return;
@@ -75,7 +75,7 @@ function draw(rebuild){
   if(project.meta)$("metaInfo").textContent=`${project.meta.width} × ${project.meta.height} · ${time(project.meta.duration)} · ${project.meta.fps} fps (source) · ${project.meta.audio===false?"No audio":"Audio track"}`;
   if(rebuild&&ready){syncSettings();words();layerPanel();loadTemplates().catch(e=>message(e.message,true));}
   updateScene();
-  drawWave();renderCaption();
+  drawWave();renderCaption();v5Refresh();
 }
 function words(){
   const list=$("wordList");list.replaceChildren();
@@ -109,7 +109,7 @@ function renderCaption(){
   if(["pop","bounce","impact","zoom","fade","slide"].includes(st.anim)&&box.animate&&!(matchMedia("(prefers-reduced-motion: reduce)").matches)){let motion=st.anim==="fade"?[{opacity:.2},{opacity:1}]:st.anim==="slide"?[{transform:"translateY(20%)"},{transform:"translateY(0)"}]:[{transform:"translateY(0) scale(.85)"},{transform:"translateY(0) scale("+ (1+.08*st.intensity)+")"},{transform:"translateY(0) scale(1)"}];box.animate(motion,{duration:200/st.speed})}
 }
 function drawWave(){const c=$("wave"),g=c.getContext("2d"),a=project?.waveform||[],duration=project?.meta?.duration||1,t=$("video").currentTime,span=duration/zoom;viewStart=Math.min(Math.max(0,t-span/2),duration-span);viewEnd=viewStart+span;g.clearRect(0,0,c.width,c.height);g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--dim");a.forEach((v,i)=>{const at=i/a.length*duration;if(at<viewStart||at>viewEnd)return;let h=Math.max(2,v*c.height);g.fillRect((at-viewStart)/span*c.width,(c.height-h)/2,Math.max(1,c.width/a.length*zoom-1),h)});g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--brand");g.fillRect((t-viewStart)/span*c.width,0,2,c.height)}
-function tick(){if(project?.preview){let t=$("video").currentTime;$("timeline").value=t;updateTimedTexts(t);$("time").textContent=time(t)+" / "+time(project.meta.duration);renderCaption();drawWave()}requestAnimationFrame(tick)}
+function tick(){if(project?.preview){let t=$("video").currentTime;$("timeline").value=t;updateTimedTexts(t);$("time").textContent=time(t)+" / "+time(project.meta.duration);renderCaption();drawWave();v5Paint()}requestAnimationFrame(tick)}
 async function action(fn){try{await fn()}catch(e){message(e.message,true)}}
 $("upload").onsubmit=e=>{e.preventDefault();action(async()=>{await save();const form=new FormData();form.append("file",$("file").files[0]);form.append("mode",$("mode").value);form.append("language",$("language").value);form.append("transcribe_now",String($("autoListen").checked));xhr=new XMLHttpRequest();xhr.open("POST",api+"/upload");$("abortUpload").hidden=false;$("uploadProgress").hidden=false;button("uploadBtn",false);
 xhr.upload.onprogress=e=>{if(e.lengthComputable)$("uploadProgress").value=e.loaded/e.total*100};xhr.onload=()=>action(async()=>{const status=xhr.status;let data=JSON.parse(xhr.responseText);finishUpload();if(status>=400)throw Error(data.detail||"Upload failed");await open(data.id)});xhr.onerror=()=>{finishUpload();message("Upload failed. Retry with the same file.",true)};xhr.onabort=()=>{finishUpload();message("Upload cancelled.")};xhr.send(form)})}
@@ -167,7 +167,7 @@ function changeLayer(id){selectedLayer=id;layerPanel();lastLayoutKey="";updateSc
 function addText(kind){if(!project||project.scene.texts.length>=12)return message("Up to 12 text layers.",true);checkpoint();const id="text-"+Math.random().toString(36).slice(2);project.scene.texts.push({id,name:kind,text:kind==="Creator name"?"@kanwar.edit":"HEADLINE",x:50,y:kind==="Creator name"?88:12,w:88,h:14,rotation:0,opacity:100,size:kind==="Creator name"?48:70,font:"Poppins ExtraBold",color:"FFFFFF",outline_color:"101010",outline:3,shadow:false,background:false,bg_color:"101010",align:"center",start:0,end:0,animation:"none",visible:true,locked:false});project.scene.order.push(id);changeLayer(id);mark();editButtons()}
 function property(parent,label,key,type,opts={}){let wrap=document.createElement("label"),input=document.createElement(type==="select"?"select":type==="textarea"?"textarea":"input");wrap.textContent=label;if(type!=="select"&&type!=="textarea")input.type=type;if(opts.wide)wrap.className="wide";if(type==="select")for(const val of opts.values)input.add(new Option(val,val));if(type==="number"){input.min=opts.min;input.max=opts.max;input.step=opts.step||1}const target=selectedLayer==="caption"&&["x","y"].includes(key)?project.style:currentLayer();let v=target[key];if(type==="checkbox")input.checked=!!v;else input.value=type==="color"?"#"+v:v;input.disabled=!!currentLayer().locked&&key!=="locked";input.onchange=()=>{checkpoint();let value=type==="checkbox"?input.checked:type==="number"?Math.max(+opts.min,Math.min(+opts.max,Number(input.value))):type==="color"?input.value.slice(1).toUpperCase():input.value;target[key]=value;mark();layerPanel();editButtons();};wrap.append(input);parent.append(wrap)}
 function layerPanel(){if(!project?.scene)return;const s=project.scene,container=$("layers");container.replaceChildren();if(!currentLayer())selectedLayer="video";for(const id of [...s.order].reverse().concat("background")){const t=currentLayer(id),r=document.createElement("div");r.className="layerRow";const b=document.createElement("button");b.textContent=id==="background"?"Wallpaper":t.name;b.classList.toggle("active",id===selectedLayer);b.onclick=()=>changeLayer(id);r.append(b);if(id!=="background")for(const [key,on,off] of [["visible","Hide","Show"],["locked","Unlock","Lock"]]){const bt=document.createElement("button");bt.textContent=t[key]?on:off;bt.setAttribute("aria-pressed",String(!!t[key]));bt.onclick=()=>{checkpoint();t[key]=!t[key];mark();layerPanel();editButtons()};r.append(bt)}container.append(r)}
- const t=currentLayer(),p=$("properties");p.replaceChildren();$("propertyTitle").textContent=selectedLayer==="background"?"Wallpaper properties":t.name;const num=(label,key,min,max,step=1)=>property(p,label,key,"number",{min,max,step});const sel=(label,key,values)=>property(p,label,key,"select",{values});const color=(label,key)=>property(p,label,key,"color");const check=(label,key)=>property(p,label,key,"checkbox");
+ const t=currentLayer(),p=$("properties");for(const b of $("v5Align").querySelectorAll("button"))b.disabled=!!t.locked;p.replaceChildren();$("propertyTitle").textContent=selectedLayer==="background"?"Wallpaper properties":t.name;const num=(label,key,min,max,step=1)=>property(p,label,key,"number",{min,max,step});const sel=(label,key,values)=>property(p,label,key,"select",{values});const color=(label,key)=>property(p,label,key,"color");const check=(label,key)=>property(p,label,key,"checkbox");
  if(selectedLayer!=="background")property(p,"Layer name","name","text",{wide:true});if(selectedLayer==="background"){sel("Background","kind",["solid","gradient","image"]);color("Color","color");color("Gradient end","color2");sel("Image fit","fit",["fit","fill","stretch"]);num("Blur","blur",0,40);num("Brightness %","brightness",10,200);num("Dark overlay %","darken",0,100);$("wallpaperUploadRow").hidden=false}else{$("wallpaperUploadRow").hidden=true;num("Rotation °","rotation",-180,180)}
  num("X %","x",0,100,.1);num("Y %","y",0,100,.1);num("Width %","w",1,selectedLayer==="caption"?100:200,.1);num("Height %","h",1,selectedLayer==="caption"?100:200,.1);if(selectedLayer!=="caption")num("Opacity %","opacity",0,100);
  if(selectedLayer==="video"){sel("Fit","fit",["fit","fill","stretch"]);num("Border","border",0,30);color("Border color","border_color")}
@@ -195,4 +195,96 @@ $("dropZone").ondragover=e=>{e.preventDefault();$("dropZone").classList.add("ove
 new ResizeObserver(()=>{if(project){lastLayoutKey="";updateScene()}}).observe($("previewFrame"));
 $("zoomTimeline").oninput=()=>{zoom=Number($("zoomTimeline").value);drawWave()};
 window.addEventListener("keydown",e=>{if(!project||busy(project)||["INPUT","TEXTAREA","SELECT","BUTTON"].includes(document.activeElement?.tagName))return;if(e.code==="Space"){e.preventDefault();$("play").click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();$(e.shiftKey?"redo":"undo").click()}});
+// V5 timeline: same saved word/text data and same V4 export path.
+let v5Rows=[],v5Key="",v5LastPaint=0,v5ProjectId=null;
+function v5Selected(){
+  const value=$("v5Target").value;
+  if(value.startsWith("word:")){
+    const i=Number(value.slice(5)),w=project.words[i];return w?{kind:"word",id:i,s:w.s,e:w.e}:null;
+  }
+  const t=project.scene.texts.find(t=>t.id===value);
+  return t?{kind:"text",id:t.id,s:t.start,e:t.end||project.meta.duration,locked:t.locked}:null;
+}
+function v5Fields(){
+  const t=v5Selected(), enabled=!!t&&!t.locked;
+  $("v5Start").value=t?t.s:"";$("v5End").value=t?t.e:"";
+  for(const k of ["v5Apply","v5Start","v5End"])button(k,enabled);
+}
+function v5Refresh(){
+  const ready=!!project?.meta&&project.preview&&!busy(project);
+  $("v5Timeline").hidden=!ready;
+  if(!ready)return;
+  const target=$("v5Target"),old=v5ProjectId===project.id?target.value:"";
+  v5ProjectId=project.id;v5Rows=ReelsTimeline.items(project);
+  target.replaceChildren(new Option("Select a caption or text layer",""));
+  // The dropdown provides keyboard access to the same segments as the visual tracks.
+  const captionOptions=document.createElement("optgroup");captionOptions.label="Captions";
+  project.words.forEach((w,i)=>captionOptions.append(new Option((i+1)+". "+w.w,"word:"+i)));
+  target.append(captionOptions);
+  const textOptions=document.createElement("optgroup");textOptions.label="Text layers";
+  project.scene.texts.forEach(t=>textOptions.append(new Option(t.name,t.id)));target.append(textOptions);
+  target.value=old;v5Fields();
+  const rate=ReelsTimeline.fps(project.meta.fps);button("v5Prev",!!rate);button("v5Next",!!rate);
+  v5Key="";v5Paint(true);
+}
+function v5Paint(force=false){
+  if($("v5Timeline").hidden||!project?.meta)return;
+  const now=performance.now();if(!force&&now-v5LastPaint<100)return;v5LastPaint=now;
+  const c=$("v5Tracks"),g=c.getContext("2d"),css=getComputedStyle(document.documentElement),left=160,rowH=32,
+    span=Math.max(.001,viewEnd-viewStart),w=c.width-left,t=$("video").currentTime;
+  const key=JSON.stringify([viewStart,viewEnd,t,$("v5Target").value,project.id]);
+  if(key===v5Key&&!force)return;v5Key=key;
+  c.height=Math.max(32,v5Rows.length*rowH);
+  const x=s=>left+(s-viewStart)/span*w, color=k=>css.getPropertyValue(k).trim();
+  g.font="14px system-ui";g.textBaseline="middle";
+  v5Rows.forEach((row,i)=>{
+    const y=i*rowH;
+    g.fillStyle=color("--card");g.fillRect(0,y,left-3,rowH-1);
+    g.fillStyle=color("--text");g.fillText(row.label.slice(0,20),8,y+rowH/2,left-16);
+    for(const item of row.items){
+      if(item.e<=viewStart||item.s>=viewEnd)continue;
+      const a=Math.max(left,x(item.s)),b=Math.min(c.width,x(item.e));
+      const id=item.kind==="word"?"word:"+item.id:item.id;
+      g.fillStyle=color(id===$("v5Target").value?"--accent":"--solid-hi");
+      g.fillRect(a,y+4,Math.max(1,b-a-1),rowH-8);
+      if(b-a>35){g.save();g.beginPath();g.rect(a+3,y,b-a-6,rowH);g.clip();g.fillStyle=color(id===$("v5Target").value?"--frame":"--text");g.fillText(item.label,a+5,y+rowH/2);g.restore();}
+    }
+  });
+  g.fillStyle=color("--brand");g.fillRect(Math.max(left,Math.min(c.width-2,x(t))),0,2,c.height);
+  $("v5Viewport").textContent=time(viewStart)+" – "+time(viewEnd)+" · "+v5Rows.length+" tracks";
+}
+$("v5Target").onchange=()=>{v5Fields();const t=v5Selected();if(t)$("video").currentTime=t.s;v5Paint(true)};
+$("v5Tracks").onclick=e=>{
+  if(!project||busy(project))return;
+  const c=$("v5Tracks"),r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*c.width,py=(e.clientY-r.top)/r.height*c.height;
+  if(px<160)return;
+  const t=viewStart+(px-160)/(c.width-160)*(viewEnd-viewStart),row=v5Rows[Math.floor(py/32)];
+  $("video").currentTime=Math.max(0,Math.min(project.meta.duration,t));
+  const item=row?.items.find(i=>i.s<=t&&i.e>t);
+  if(item&&item.kind!=="video"){$("v5Target").value=item.kind==="word"?"word:"+item.id:item.id;v5Fields();}
+  v5Paint(true);
+};
+$("v5Apply").onclick=()=>action(async()=>{
+  const item=v5Selected();if(!item||item.locked||busy(project))return;
+  if($("v5Start").value===""||$("v5End").value==="")throw Error("Enter both timing values.");
+  const duration=project.meta.duration,start=Number($("v5Start").value),end=Number($("v5End").value);
+  const lower=item.kind==="word"?(project.words[item.id-1]?.e||0):0,
+    upper=item.kind==="word"?(project.words[item.id+1]?.s??duration):duration;
+  const r=ReelsTimeline.range(start,end,duration,lower,upper);
+  checkpoint();
+  if(item.kind==="word")Object.assign(project.words[item.id],r);
+  else Object.assign(currentLayer(item.id),{start:r.s,end:r.e});
+  words();layerPanel();mark();renderCaption();message("Timing updated.");
+});
+for(const [id,dir] of [["v5Prev",-1],["v5Next",1]])$(id).onclick=()=>{
+  if(!project?.meta||busy(project))return;const v=$("video");v.pause();
+  const t=ReelsTimeline.frameStep(v.currentTime,ReelsTimeline.fps(project.meta.fps),dir,project.meta.duration);if(t!==null)v.currentTime=t;
+};
+for(const b of $("v5Align").querySelectorAll("button"))b.onclick=()=>{
+  if(!project?.meta||busy(project))return;
+  const geom=boxGeom();if(!geom||geom.locked)return;
+  const pos=selectedLayer==="caption"?project.style:currentLayer();
+  const mode=b.dataset.align,xy=ReelsTimeline.align(geom,mode);
+  checkpoint();Object.assign(pos,xy);syncSettings();layerPanel();mark();
+};
 action(init);
