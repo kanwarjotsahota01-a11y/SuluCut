@@ -25,6 +25,12 @@ live stream and clip the highlights while the stream is still running.
 |---|---|
 | ![A finished clip with its title, caption and hashtags](docs/clip.jpg) | ![The style editor](docs/styles.jpg) |
 
+## Instagram AI Captions — review candidate
+
+Upload your own recording directly, choose a multilingual local speech model, review word-level captions and
+render the complete recording (no automatic trimming). See [Instagram setup and verification](docs/INSTAGRAM-CAPTIONS.md).
+This is an independent feature in the existing Windows/browser studio, not a new app.
+
 ## New in V2.0 PRO MAX ULTIMATE
 
 <img src="docs/images/readme-header.png" alt="SuluCut V2: Create. Clip. Edit. Publish." width="840">
@@ -60,14 +66,15 @@ What was tested and how, and what is not done yet: [docs/V2-STATUS.md](docs/V2-S
 | **Phone or tablet** | nothing to install | On your computer start **SuluCut on my Wi-Fi** (`START-SULUCUT-WIFI.bat`, or `./start-sulucut-wifi.sh`) and open the address it shows in your phone's browser. Anyone on that Wi-Fi can use it, so use it at home. |
 | **Server** | this repository | `docker compose up -d` (see [DEPLOY.md](DEPLOY.md)). Switch sign-in on with `SULUCUT_ACCOUNTS=1`. |
 
-Windows may say "Windows protected your PC" because the installer isn't signed: press **More info**, then **Run
-anyway**. The first start downloads the speech model once (about 480 MB). Then open the **AI** page, choose your AI
+Do not bypass Windows security warnings. Use a trusted, publisher-signed installer for real installations. The first start downloads the speech model once (about 480 MB). Then open the **AI** page, choose your AI
 service, paste your key and press **Save**.
 
 Keep SuluCut in a short folder that stays put (`C:\SuluCut`, `~/sulucut`): long folder paths stop the speech model
 from loading on Windows.
 
-**Updates come by themselves on every device.** SuluCut looks for a new version every minute. When there is one, SuluCut
+**Windows installer updates require approval and trusted signatures.** Installed Windows copies check signed release metadata and verify the installer before opening its wizard. Unsigned releases cannot be installed through the updater. Other copies retain their existing update settings.
+
+**Updates on other devices.** SuluCut looks for a new version every minute. When there is one, SuluCut
 installs it by itself while nothing is recording or being made (**Update automatically**, on by default; switch
 it off in Settings → Updates), or press **Update now**. This works for the `.exe`, the ZIP and a
 git copy alike: the new files come straight from GitHub, and your videos, clips, keys and settings stay as they are. If a
