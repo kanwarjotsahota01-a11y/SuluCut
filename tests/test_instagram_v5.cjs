@@ -1,0 +1,21 @@
+"use strict";
+const assert=require("node:assert/strict"), timeline=require("../web/instagram-timeline.js");
+assert.equal(timeline.fps("30000/1001"),30000/1001);
+for(const bad of ["0/0","30/0","NaN","-30","400"])assert.equal(timeline.fps(bad),null);
+assert.equal(timeline.frameStep(1,30,1,4),31/30);
+assert.equal(timeline.frameStep(1,30,-1,4),29/30);
+assert.equal(timeline.frameStep(0,30,-1,4),0);
+assert.equal(timeline.frameStep(4,30,1,4),4);
+assert.equal(timeline.frameStep(1,null,1,4),null);
+assert.deepEqual(timeline.range(.1234,.8,4,0,1),{s:.123,e:.8});
+for(const args of [[0,0,4],[1,5,4],[1,.1,4],[NaN,2,4],[.1,1.1,4,0,1],[.1,.9,4,.2,1]])
+  assert.throws(()=>timeline.range(...args));
+const project={meta:{duration:4},words:[{w:"ਪੰਜਾਬੀ",s:0,e:.8},{w:"سلام",s:1,e:1.8}],scene:{texts:[{id:"text-1",name:"Headline",text:"Hello",start:1,end:0}]}};
+const original=JSON.stringify(project),rows=timeline.items(project);
+assert.equal(rows.length,3);assert.equal(rows[0].items[0].e,4);
+assert.equal(rows[1].items[0].label,"ਪੰਜਾਬੀ");assert.equal(rows[2].items[0].e,4);
+assert.equal(JSON.stringify(project),original);
+assert.deepEqual(timeline.align({w:80,h:40},"left"),{x:40});
+assert.deepEqual(timeline.align({w:80,h:40},"bottom"),{y:80});
+assert.deepEqual(timeline.align({w:150,h:40},"right"),{x:50});
+console.log("V5 timeline timing, frame-step, multilingual track and full-duration invariants passed.");
