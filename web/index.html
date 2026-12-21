@@ -3070,7 +3070,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
       const tip = [making && `${making} video${making > 1 ? "s" : ""} being made`, rec && `${rec} stream${rec > 1 ? "s" : ""} recording`,
                    redo && `clips being made again in ${redo} video${redo > 1 ? "s" : ""}`].filter(Boolean).join(", ");
       return w ? `<span class="working" title="${tip}"><i></i>${w} working</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +
-    `<a class="nav-item" href="/app/instagram" title="Instagram AI Captions" style="text-decoration:none">${ic("film")}<span class="label">Instagram AI Captions</span></a>` +
+    `<a class="nav-item" href="/app/instagram" title="Instagram Reels Captions" style="text-decoration:none">${ic("film")}<span class="label">Instagram Reels Captions</span></a>` +
     nav("discover", navIc("radio", "discover"), "Streamers", S.creators.length ? `<span class="count" title="Your streamers">${S.creators.length}</span>` : "") +
     nav("campaigns", navIc("money", "campaigns"), "Campaigns", S.mc.list.length ? `<span class="count" title="Your campaigns">${S.mc.list.length}</span>` : "") +
     (postSoon() ? "" : nav("schedule", navIc("cal", "schedule"), "Schedule", schDot())) +

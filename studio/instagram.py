@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import Body, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 
-from . import config, ctx, instagram_engine as engine, jobs, load, roman
+from . import config, ctx, instagram_engine as engine, instagram_scene as scene, jobs, load, roman
 
 # A single worker limits concurrent Whisper models and FFmpeg processes on a 4 GB GPU.
 _pool = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="instagram")
@@ -20,6 +20,7 @@ _lock = threading.RLock()
 _active = {}
 MAX_MB = min(config.MAX_UPLOAD_MB, int(config.env("SULUCUT_INSTAGRAM_MAX_MB", "2048")))
 MAX_SECONDS = min(config.MAX_VIDEO_HOURS*3600, int(config.env("SULUCUT_INSTAGRAM_MAX_SECONDS", "1800")))
+MAX_WALLPAPER_MB = scene.MAX_WALLPAPER_MB
 MAX_QUEUE = max(1, int(config.env("SULUCUT_INSTAGRAM_QUEUE", "8")))
 BUSY = {"queued", "processing", "exporting", "uploading"}
 
@@ -120,9 +121,9 @@ def start(d, p, operation):
                 p.update(stage=stage, percent=percent)
                 save(d, p)
             engine.cancelled(stop)
-            p["status"] = "processing" if operation == "listen" else "exporting"
+            p["status"] = "processing" if operation in ("listen","prepare") else "exporting"
             src = d / ("source" + p["extension"])
-            if operation == "listen":
+            if operation in ("listen","prepare"):
                 progress("Checking video", None)
                 meta = engine.probe(src, stop)
                 if meta["duration"] > MAX_SECONDS:
@@ -134,7 +135,7 @@ def start(d, p, operation):
                     tmp = d/"preview.part.mp4"
                     try:
                         engine.run(["ffmpeg","-y","-v","error","-protocol_whitelist","file,pipe","-format_whitelist",engine.FORMATS,"-i",str(src),
-                                    "-map","0:v:0","-map","0:a:0","-vf",
+                                    "-map","0:v:0","-map","0:a:0?","-vf",
                                     "scale=540:960:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1",
                                     "-c:v","libx264","-preset","veryfast","-crf","24","-pix_fmt","yuv420p",
                                     "-c:a","aac","-b:a","96k","-movflags","+faststart",str(tmp)], stop)
@@ -143,6 +144,9 @@ def start(d, p, operation):
                     finally:
                         tmp.unlink(missing_ok=True)
                 p["preview"] = True
+                if not meta.get("audio",True):
+                    p.update(status="ready",stage="Video has no audio track · edit captions manually",percent=100)
+                    return
                 progress("Preparing original audio", None)
                 wav = d/"speech.wav"
                 try:
@@ -156,6 +160,9 @@ def start(d, p, operation):
                     if not region:
                         p["waveform"] = engine.waveform(wav)
                     check_space()
+                    if operation == "prepare":
+                        p.update(status="ready",stage="Video ready · generate captions or edit manually",percent=100)
+                        return
                     progress("Preparing speech model", None)
                     words, lang, dev, model = engine.transcribe(wav, p["mode"], p["language"],region[1]-region[0] if region else meta["duration"],
                                config.MODELS_DIR/"instagram-whisper",progress,stop)
@@ -173,7 +180,10 @@ def start(d, p, operation):
                 progress("Rendering complete video", None)
                 tmp = d/"export.part.mp4"
                 try:
-                    engine.render_video(src,tmp,p["meta"],p["words"],p["style"],p["ratio"],p["resolution"],p["fps"],stop)
+                    if "scene" in p:
+                        scene.render(src,tmp,p["meta"],p["words"],p["style"],p["ratio"],p["resolution"],p["fps"],p["scene"],d/"wallpaper.png",stop,lambda pct:progress("Rendering complete video",pct))
+                    else:
+                        engine.render_video(src,tmp,p["meta"],p["words"],p["style"],p["ratio"],p["resolution"],p["fps"],stop)
                     check_space()
                     tmp.replace(d/"export.mp4")
                 finally:
@@ -213,7 +223,7 @@ def register(app, verified, quota):
         return project_list()
 
     @app.post("/api/instagram/upload")
-    def upload(file: UploadFile = File(...), mode: str = Form("balanced"), language: str = Form("auto")):
+    def upload(file: UploadFile = File(...), mode: str = Form("balanced"), language: str = Form("auto"), transcribe_now: bool = Form(True)):
         verified()
         quota()
         if mode not in engine.MODES or language not in engine.LANGS:
@@ -243,10 +253,10 @@ def register(app, verified, quota):
             check_space()
             p = dict(id=pid,name=name[:180],extension=ext,created=time.time(),status="uploading",
                      mode=mode,language=language,words=[],style=engine.presets()[0],ratio="9:16",resolution=1080,
-                     fps="30",percent=None,stage="Uploaded",preview=False,exported=False,waveform=[])
+                     fps="30",percent=None,stage="Uploaded",preview=False,exported=False,waveform=[],scene=scene.default_scene())
             with _lock:
                 _active.pop(key,None)
-                start(d,p,"listen")
+                start(d,p,"listen" if transcribe_now else "prepare")
             return p
         except Exception:
             shutil.rmtree(d,ignore_errors=True)
@@ -256,6 +266,93 @@ def register(app, verified, quota):
                 # start() replaces the upload event with a queued worker event.
                 if key in _active and not (d/"project.json").exists():
                     _active.pop(key,None)
+
+    @app.get("/api/instagram/templates")
+    def templates():
+        rows=[]
+        with _lock:
+            for f in (root()/"templates").glob("*.json"):
+                try:rows.append(json.loads(f.read_text(encoding="utf-8")))
+                except (OSError,ValueError):continue
+        return sorted(rows,key=lambda t:t["name"].casefold())
+
+    def template_path(tid):
+        if not isinstance(tid,str) or not re.fullmatch(r"[a-f0-9]{32}",tid):raise HTTPException(404,"Template not found.")
+        return root()/"templates"/(tid+".json")
+
+    @app.post("/api/instagram/templates")
+    def save_template(body:dict=Body(...)):
+        verified()
+        with _lock:
+            try:
+                name=str(body.get("name","")).strip()[:100]
+                if not name:raise ValueError("Name your template.")
+                settings=scene.clean_scene(body.get("scene",scene.default_scene()))
+                # Imported templates cannot reference someone else's media.
+                if settings["background"]["kind"]=="image":settings["background"]["kind"]="solid"
+                ratio=body.get("ratio","9:16");resolution=body.get("resolution",1080);fps=str(body.get("fps","30"))
+                if ratio not in ("9:16","4:5","1:1","16:9","original","custom") or resolution not in (720,1080,1440,2160) or fps not in ("30","60","original"):raise ValueError("Invalid template export settings.")
+                tid=body.get("id") or uuid.uuid4().hex
+                f=template_path(tid)
+                if body.get("id") and not f.exists():raise HTTPException(404,"Template not found.")
+                f.parent.mkdir(parents=True,exist_ok=True)
+                if not f.exists() and len(list(f.parent.glob("*.json")))>=100:raise ValueError("Save up to 100 templates.")
+                data=dict(id=tid,name=name,scene=settings,style=engine.style(body.get("style",{})),ratio=ratio,resolution=resolution,fps=fps,version=1)
+                check_space(256*1024)
+                tmp=f.with_suffix(".tmp");tmp.write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8");tmp.replace(f);ctx.bump()
+                return data
+            except (TypeError,ValueError) as exc:raise HTTPException(400,str(exc)) from exc
+
+    @app.delete("/api/instagram/templates/{tid}")
+    def delete_template(tid:str):
+        with _lock:
+            f=template_path(tid)
+            if not f.exists():raise HTTPException(404,"Template not found.")
+            f.unlink();ctx.bump()
+        return {"deleted":True}
+
+    @app.post("/api/instagram/projects/{pid}/wallpaper")
+    def set_wallpaper(pid:str,file:UploadFile=File(...)):
+        verified();quota()
+        with _lock:
+            d=folder(pid);p=read(d)
+            if p["status"] in BUSY:raise HTTPException(409,"Wait until processing finishes.")
+            if not file.size or file.size>MAX_WALLPAPER_MB*1024*1024:raise HTTPException(413,"Choose an image up to 20 MB.")
+            check_space(file.size)
+            tmp=d/"wallpaper.part.png"
+            try:
+                scene.clean_wallpaper(file.file,tmp)
+                check_space()
+                tmp.replace(d/"wallpaper.png")
+            except (OSError,ValueError,scene.Image.DecompressionBombError) as exc:raise HTTPException(400,"Choose a valid JPG, PNG or WebP wallpaper under 24 megapixels.") from exc
+            finally:tmp.unlink(missing_ok=True)
+            p["scene"]=scene.clean_scene(p.get("scene",scene.default_scene()))
+            p["scene"]["background"]["kind"]="image"
+            p.update(wallpaper=True,wallpaper_revision=time.time_ns(),exported=False)
+            save(d,p);return p
+
+    @app.get("/api/instagram/projects/{pid}/wallpaper.png")
+    def get_wallpaper(pid:str):
+        f=folder(pid)/"wallpaper.png"
+        if not f.is_file():raise HTTPException(404,"No wallpaper.")
+        return FileResponse(f,media_type="image/png",headers={"Cache-Control":"private, no-store"})
+
+    @app.post("/api/instagram/projects/{pid}/duplicate")
+    def duplicate(pid:str):
+        verified();quota()
+        with _lock:
+            d=folder(pid);p=read(d)
+            if p["status"] in BUSY:raise HTTPException(409,"Wait until processing finishes.")
+            files=[f for f in (d/("source"+p["extension"]),d/"preview.mp4",d/"wallpaper.png") if f.is_file()]
+            check_space(sum(f.stat().st_size for f in files))
+            new=uuid.uuid4().hex;dest=root()/new;dest.mkdir()
+            try:
+                for f in files:shutil.copy2(f,dest/f.name)
+                p.update(id=new,name=(p["name"]+" copy")[:180],created=time.time(),exported=False)
+                save(dest,p)
+            except Exception:
+                shutil.rmtree(dest,ignore_errors=True);raise
+            return p
 
     @app.get("/api/instagram/projects/{pid}")
     def get_project(pid:str):
@@ -277,8 +374,14 @@ def register(app, verified, quota):
                 ratio=body.get("ratio",p["ratio"])
                 resolution=body.get("resolution",p["resolution"])
                 fps=str(body.get("fps",p["fps"]))
-                if ratio not in ("9:16","4:5","1:1","16:9","original") or resolution not in (720,1080,1440,2160) or fps not in ("30","60","original"):
+                if ratio not in ("9:16","4:5","1:1","16:9","original","custom") or resolution not in (720,1080,1440,2160) or fps not in ("30","60","original"):
                     raise ValueError("Invalid export settings.")
+                if "scene" in body or ratio=="custom":
+                    p["scene"]=scene.clean_scene(body.get("scene",p.get("scene",scene.default_scene())))
+                    if p["scene"]["background"]["kind"]=="image" and not (d/"wallpaper.png").is_file():
+                        p["scene"]["background"]["kind"]="solid"
+                if "name" in body:
+                    p["name"]=str(body["name"]).strip()[:180] or p["name"]
                 p.update(ratio=ratio,resolution=resolution,fps=fps,exported=False)
                 save(d,p)
                 return p

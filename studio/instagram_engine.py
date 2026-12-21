@@ -84,7 +84,7 @@ def style(raw):
     for k in ("color", "highlight", "bg_color"):
         base[k] = color(raw.get(k), base[k])
     for k, low, high in (("size", 25, 140), ("outline", 0, 12), ("per", 1, 9),
-                         ("x", 10, 85), ("y", 10, 88), ("weight", 400, 900),
+                         ("x", 0, 100), ("y", 0, 100), ("weight", 400, 900),
                          ("speed", .3, 3), ("intensity", 0, 2), ("spacing", -2, 12),
                          ("opacity", 20, 100), ("line_spacing", .8, 2)):
         base[k] = number(raw.get(k), low, high, base[k])
@@ -175,17 +175,30 @@ def cancelled(stop):
         raise InterruptedError("Cancelled.")
 
 
-def run(cmd, stop=lambda: False, cwd=None, timeout=7200):
+def run(cmd, stop=lambda: False, cwd=None, timeout=7200, progress=None, duration=None):
     """Allow cancellation and avoid an unbounded FFmpeg log."""
-    with tempfile.TemporaryFile() as log:
-        p = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=log,
+    with tempfile.TemporaryFile() as log, tempfile.TemporaryDirectory(prefix="sc-ig-progress-") as prodir:
+        stats_path=Path(prodir)/"progress.txt"
+        stats=stats_path.open("wb")
+        last_progress=-1
+        if progress and duration:
+            cmd=cmd[:1]+["-progress","pipe:1","-nostats"]+cmd[1:]
+        p = subprocess.Popen(cmd, cwd=cwd, stdout=stats if progress else log, stderr=log,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        stats.close()
         start = time.monotonic()
         try:
             while p.poll() is None:
                 cancelled(stop)
                 if time.monotonic() - start > timeout:
                     raise TimeoutError("Processing took too long.")
+                if progress and duration:
+                    with stats_path.open("rb") as f:
+                        f.seek(max(0,stats_path.stat().st_size-4096)); data=f.read()
+                    values=re.findall(rb"out_time_us=(\d+)",data)
+                    if values:
+                        pct=min(99, int(int(values[-1])/1e6/duration*100))
+                        if pct>last_progress: progress(pct);last_progress=pct
                 time.sleep(.1)
         finally:
             if p.poll() is None:
@@ -205,15 +218,15 @@ def probe(path, stop=lambda: False):
                            "-show_streams", "-show_format", "-of", "json", str(path)], stop, timeout=60))
     v = next((s for s in data["streams"] if s["codec_type"] == "video" and not s.get("disposition", {}).get("attached_pic")), None)
     audio = next((s for s in data["streams"] if s["codec_type"] == "audio"), None)
-    if not v or not audio:
-        raise ValueError("Choose a video with an audio track.")
+    if not v:
+        raise ValueError("Choose a file containing a video track.")
     w, h = int(v["width"]), int(v["height"])
     duration = float(data["format"]["duration"])
     if not math.isfinite(duration) or duration <= 0 or w < 16 or h < 16 or w*h > 4096*2160:
         raise ValueError("Unsupported video length or resolution.")
     if any(abs(int(s.get("rotation", 0))) % 180 == 90 for s in v.get("side_data_list", [])):
         w, h = h, w
-    return dict(width=w, height=h, duration=duration, fps=v.get("avg_frame_rate", "0/0"))
+    return dict(width=w, height=h, duration=duration, fps=v.get("avg_frame_rate", "0/0"), audio=bool(audio))
 
 
 def extract_audio(src, dst, stop):
@@ -448,7 +461,7 @@ def font_for(text, default):
     return default
 
 
-def build_ass(words, raw, width=1080, height=1920):
+def build_ass(words, raw, width=1080, height=1920, geometry=None):
     st = style(raw)
     scale_factor=min(width,height)/1080
     for key in ("size","outline","spacing"):
@@ -464,6 +477,12 @@ def build_ass(words, raw, width=1080, height=1920):
     dur = round(140 / st["speed"])
     scale = round(100 + 19 * st["intensity"])
     x, y = round(st["x"]*width/100), round(st["y"]*height/100)
+    clip=""; rotation=""
+    if geometry:
+        bw=geometry["w"]*width/100; bh=geometry["h"]*height/100
+        clip=f"\\clip({round(x-bw/2)},{round(y-bh/2)},{round(x+bw/2)},{round(y+bh/2)})"
+        rotation=f"\\frz{-geometry['rotation']:.2f}"
+        x+=round(({"left":-1,"center":0,"right":1}[st["align"]])*bw/2)
     events = []
     for g in groups(words, int(st["per"])*(2 if st["per"]>1 else 1)):
         # Keep the entire line together for script shaping, including RTL.
@@ -500,7 +519,7 @@ def build_ass(words, raw, width=1080, height=1920):
                 offset=round((row-(len(lines)-1)/2)*st["size"]*st["line_spacing"])
                 line_pos=tags.replace(f"\\pos({x},{y})",f"\\pos({x},{y+offset})").replace(
                     f"\\move({x},{y+round(40*st['intensity'])},{x},{y},",f"\\move({x},{y+offset+round(40*st['intensity'])},{x},{y+offset},")
-                events.append(f"Dialogue: 0,{ass_time(w['s'])},{ass_time(end)},Caption,,0,0,0,,{{{line_pos}}}"+" ".join(line))
+                events.append(f"Dialogue: 0,{ass_time(w['s'])},{ass_time(end)},Caption,,0,0,0,,{{{line_pos}{clip}{rotation}}}"+" ".join(line))
     return head+"\n".join(events)+"\n"
 
 
@@ -528,7 +547,7 @@ def render_video(src, dst, meta, words, look, ratio, resolution, fps, stop):
         if fps != "original":
             vf += f",fps={int(fps)}"
         cmd = ["ffmpeg", "-y", "-v", "error", "-protocol_whitelist", "file,pipe", "-format_whitelist", FORMATS, "-i", str(src.resolve()),
-               "-map", "0:v:0", "-map", "0:a:0", "-filter_threads", "2", "-vf", vf, "-c:v", "libx264", "-threads", "4", "-preset", "fast",
+               "-map", "0:v:0", "-map", "0:a:0?", "-filter_threads", "2", "-vf", vf, "-c:v", "libx264", "-threads", "4", "-preset", "fast",
                "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]
         if fps == "original":
             cmd += ["-fps_mode", "passthrough"]
