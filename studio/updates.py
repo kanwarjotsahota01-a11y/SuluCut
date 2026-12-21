@@ -30,7 +30,7 @@ from pathlib import Path
 
 import httpx
 
-from . import config
+from . import config, windows_update
 
 REPO = (config.env("SULUCUT_UPDATE_REPO") or config.REPO).strip().strip("/")
 BRANCH = (config.env("SULUCUT_UPDATE_BRANCH") or "main").strip()
@@ -125,6 +125,14 @@ def check(force: bool = False):
         if not force and now - _state["checked"] < EVERY:
             return _state["result"]
         _state["checked"] = now
+        if windows_update.enabled():
+            try:
+                found=windows_update.latest()
+                _state.update(result=found, check_error="")
+                return found
+            except Exception as e:
+                _state.update(result=None, check_error="Unable to verify a signed Windows release: "+type(e).__name__)
+                return None
         here, on_disk = RUNNING, current()
         try:
             top = newest() if here else ""
@@ -172,6 +180,8 @@ def _settings_file():
 def auto_on() -> bool:
     """Update automatically: on unless the owner switched it off. It only installs while nothing is recording or being
     made, and puts the old version back if the new one doesn't start."""
+    if windows_update.enabled():
+        return False  # Windows never installs without an explicit user action.
     try:
         return bool(json.loads(_settings_file().read_text(encoding="utf-8")).get("auto", True))
     except (OSError, ValueError, AttributeError):
@@ -179,6 +189,8 @@ def auto_on() -> bool:
 
 
 def set_auto(on: bool):
+    if windows_update.enabled():
+        return
     _settings_file().write_text(json.dumps({"auto": bool(on)}), encoding="utf-8")
     if on:
         threading.Thread(target=_act_now, daemon=True).start()      # an update already waiting is installed now
@@ -247,6 +259,13 @@ def can_install():
         if config.env("SULUCUT_SELF_UPDATING") == "1":       # your Google Cloud server (deploy/google-cloud.sh)
             return False, "This server updates itself from GitHub every 30 minutes. To update right away, paste the Google Cloud line again and choose 2."
         return False, "This copy runs in Docker. Update it with: git pull && docker compose up -d --build"
+    if windows_update.enabled():
+        if (config.ROOT/".git").exists():
+            return False, "This is a Windows source checkout. Review and update it manually with git; signed installer updates are for installed copies."
+        key=windows_update.key_path()
+        if not key or not key.is_file():
+            return False, "Signed Windows updates need a trusted release public key. Unsigned installers and branch ZIPs are never run."
+        return True, "Windows updates are checked automatically and installed only after you approve."
     if _no_git():
         if not os.access(config.ROOT, os.W_OK):
             return False, "SuluCut can't write to its own folder, so it can't update itself. Install it in a folder like C:\\SuluCut."
@@ -269,9 +288,10 @@ STEPS = (("Getting ready", 8), ("Waiting", 12), ("Downloading", 30), ("Installin
 def state() -> dict:
     ok, why = can_install()
     return {"can": ok, "why": why, "auto": auto_on(), "doing": _inst["doing"], "error": _inst["error"],
-            "percent": next((n for start, n in STEPS if _inst["doing"].startswith(start)), 0),
+            "percent": _inst.get("actual_percent", next((n for start, n in STEPS if _inst["doing"].startswith(start)), 0)),
             "waiting": _busy() if _inst["doing"].startswith("Waiting") else None,
-            "version": (RUNNING or "")[:7]}
+            "version": windows_update.current_version() if windows_update.enabled() else (RUNNING or "")[:7],
+            "windows_signed": windows_update.enabled(), "check_error": _state.get("check_error","")}
 
 
 def _starts_ok():
@@ -478,7 +498,7 @@ def _clear(gentle: bool) -> bool:
     if gentle:
         return _idle()
     b = _busy()
-    return not b.get("uploads") and (not b.get("live") or _go.is_set())
+    return not b.get("instagram") and not b.get("uploads") and (not b.get("live") or _go.is_set())
 
 
 def _wait(gentle: bool):
@@ -504,6 +524,23 @@ def install(gentle: bool = False):
             except (RuntimeError, OSError, subprocess.SubprocessError):
                 pass                                # the real download below says what is wrong
         _wait(gentle)
+        if windows_update.enabled():
+            if gentle:
+                raise RuntimeError("Approve a Windows update before installing it.")
+            found=check(force=True)
+            if not found:
+                raise RuntimeError("No verified signed update is available.")
+            _inst["doing"]="Downloading the signed installer"
+            def progress(n,total):
+                _inst["actual_percent"]=round(10+70*n/found["manifest"]["size"])
+            setup=windows_update.fetch_installer(found,progress)
+            _inst["doing"]="Checking the signed installer"
+            _wait(True)  # no work may be interrupted by the full installer
+            windows_update.verify_installer(setup,found["manifest"])
+            _inst["doing"]="Restarting SuluCut"
+            _pause()
+            subprocess.Popen([str(setup),"/D="+str(config.ROOT)],cwd=config.ROOT)
+            os._exit(0)  # the approved interactive wizard now owns the upgrade
         if _download():
             _wait(gentle)
             _inst["doing"] = "Restarting SuluCut"
@@ -516,6 +553,7 @@ def install(gentle: bool = False):
     except Exception as e:  # noqa: BLE001
         _inst.update(doing="", error=str(e)[:300], failed=target)
     finally:
+        _inst.pop("actual_percent",None)
         _go.clear()
         _off.clear()
         _inst_lock.release()

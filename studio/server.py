@@ -29,7 +29,7 @@ except Exception:  # noqa: BLE001 - not there: Fix YouTube puts it back, and it 
 
 from . import admin as admins
 from . import campaigns, discover, rising
-from . import account, load, online, shortcut, updates
+from . import account, load, online, shortcut, updates, instagram
 from . import (accounts, ai, alerts, auth, brain, captions, config, export, creators, ctx, db, jobs, live, media, posting,
                profiles, render, safe, templates, transcribe, usage)
 
@@ -152,7 +152,9 @@ class Gate:
             # headers claim, so nobody can fill the server's memory by posting junk (signed in or not).
             piece = method == "PUT" and path.startswith("/api/upload/")
             cap = ((min(config.MAX_UPLOAD_MB, config.UPLOAD_PART_MB) if piece else config.MAX_UPLOAD_MB) + 8) * 1024 * 1024 \
-                if path == "/api/upload" or piece else 256 * 1024
+                if path == "/api/upload" or piece else (instagram.MAX_MB + 8) * 1024 * 1024 if path == "/api/instagram/upload" else 256 * 1024
+            if method == "PUT" and path.startswith("/api/instagram/projects/"):
+                cap = 8 * 1024 * 1024
             if method == "POST" and path.endswith("/logo") and path.startswith(("/api/my-campaigns/", "/api/creators/")):
                 cap = 26 * 1024 * 1024          # a campaign's logo: a picture, a GIF or a short video (MAX_LOGO_MB)
             try:
@@ -215,11 +217,13 @@ class Gate:
         if config.PRIVATE and path in ("/", "/signup"):         # a private SuluCut for a few people: nothing to advertise
             return await deny(303, "", redirect="/app" if user else "/login")
         scope.setdefault("state", {})["user"] = user
-        if user and path in ("/api/upload", "/api/upload/start") and method == "POST":
+        if user and path in ("/api/upload", "/api/upload/start", "/api/instagram/upload") and method == "POST":
             # decided before a single byte of the file is accepted: verified, has a free slot, has disk space
             def allowed():
                 with ctx.as_user(user.id):
                     _need_verified(); _job_slots(); _quota()                     # noqa: E702
+                    if path == "/api/instagram/upload":
+                        instagram.preflight(int(req.headers.get("content-length") or 0))
             try:
                 await run_in_threadpool(allowed)
             except HTTPException as e:
@@ -283,7 +287,7 @@ class Compress:
 
     async def __call__(self, scope, receive, send):
         path = scope.get("path", "") if scope["type"] == "http" else ""
-        media = path.startswith(("/media/", "/api/upload")) or path.endswith((".mp4", ".jpg", ".png", ".webp", ".ico"))
+        media = path.startswith(("/media/", "/api/upload", "/api/instagram/upload")) or (path.startswith("/api/instagram/projects/") and "/video/" in path) or path.endswith((".mp4", ".jpg", ".png", ".webp", ".ico"))
         await (self.plain if scope["type"] != "http" or media else self.gzip)(scope, receive, send)
 
 
@@ -530,7 +534,7 @@ _LEGAL_HTML = ""
 @app.get("/app/{rest:path}")
 def app_page(rest: str = ""):
     """Every app address (/app/videos, /app/creators/<id>/setup ...) is the same page; it shows the right view."""
-    return _page("index.html")
+    return _page("instagram.html" if rest == "instagram" else "index.html")
 
 
 @app.get("/admin")
@@ -547,7 +551,7 @@ def _whats_running() -> dict:
         uploads = any(time.time() - f.stat().st_mtime < 120 for f in (config.TMP_DIR / "uploads").rglob("*") if f.is_file())
     except OSError:
         uploads = False
-    return {"live": len(live.active()), "videos": videos, "uploads": int(uploads)}
+    return {"live": len(live.active()), "videos": videos, "uploads": int(uploads), "instagram": instagram.count()}
 
 
 def _nothing_running() -> bool:
@@ -583,6 +587,8 @@ def app_quit(request: Request):
 @app.post("/api/update/install")
 def update_install(request: Request, body: dict = Body(default={})):
     _admin(request)
+    if instagram.count():
+        raise HTTPException(409,"Wait for Instagram caption processing to finish before updating.")
     ok, why = updates.can_install()
     if not ok:
         raise HTTPException(409, why)
@@ -646,6 +652,13 @@ def update_auto(request: Request, body: dict = Body(...)):
 def update_get(request: Request):
     _admin(request)
     return {**updates.state(), "found": updates.latest(), "youtube": {"ready": media.helper_ready(), "can": updates.can_renew(), "signed_in": media.signed_in()}}
+
+
+@app.post("/api/update/check")
+def update_check(request: Request):
+    _admin(request)
+    updates.check(force=True)
+    return update_get(request)
 
 
 @app.get("/healthz")
@@ -927,6 +940,9 @@ def _quota():
         got = _disk[uid] = (time.time(), total)
     if got[1] > config.MAX_USER_GB * 1e9:
         raise HTTPException(507, "Your storage is full. Delete some older videos to make room.")
+
+
+instagram.register(app, _need_verified, _quota)
 
 
 def _throttle(key, limit, window, msg="Too many requests at once. Wait a moment."):
