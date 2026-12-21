@@ -153,6 +153,8 @@ class Gate:
             piece = method == "PUT" and path.startswith("/api/upload/")
             cap = ((min(config.MAX_UPLOAD_MB, config.UPLOAD_PART_MB) if piece else config.MAX_UPLOAD_MB) + 8) * 1024 * 1024 \
                 if path == "/api/upload" or piece else (instagram.MAX_MB + 8) * 1024 * 1024 if path == "/api/instagram/upload" else 256 * 1024
+            if method == "POST" and path.startswith("/api/instagram/projects/") and path.endswith("/wallpaper"):
+                cap = (instagram.MAX_WALLPAPER_MB + 1) * 1024 * 1024
             if method == "PUT" and path.startswith("/api/instagram/projects/"):
                 cap = 8 * 1024 * 1024
             if method == "POST" and path.endswith("/logo") and path.startswith(("/api/my-campaigns/", "/api/creators/")):
@@ -534,7 +536,7 @@ _LEGAL_HTML = ""
 @app.get("/app/{rest:path}")
 def app_page(rest: str = ""):
     """Every app address (/app/videos, /app/creators/<id>/setup ...) is the same page; it shows the right view."""
-    return _page("instagram.html" if rest == "instagram" else "index.html")
+    return _page("instagram.html" if rest in ("instagram","instagram-captions") else "index.html")
 
 
 @app.get("/admin")
