@@ -1,0 +1,69 @@
+name: Instagram captions candidate (no release)
+on:
+  pull_request:
+    paths:
+      - 'studio/instagram*.py'
+      - 'studio/windows_update.py'
+      - 'web/instagram*'
+      - 'packaging/**'
+      - '.github/workflows/instagram-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg nsis
+      - run: python -m pip install -r requirements.txt
+      - name: Verify real offline speech and browser editor
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -c "from pathlib import Path; from studio.instagram_engine import verified_model; verified_model('base', Path('/tmp/sc-whisper'), False, lambda: False)"
+          SULUCUT_IG_TEST_MODEL_CACHE=/tmp/sc-whisper python tests/test_instagram.py
+          SULUCUT_IG_TEST_MODEL_CACHE=/tmp/sc-whisper SULUCUT_IG_BROWSER_TEST=1 python tests/test_instagram_http.py
+      - run: bash packaging/build.sh 2026.12.21
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SuluCut-Instagram-unsigned-review-candidate
+          path: dist/*
+  windows:
+    needs: render
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: SuluCut-Instagram-unsigned-review-candidate
+      - name: Test the existing Windows installer and upgrade path
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem SuluCut-Setup-*.exe | Select-Object -First 1
+          if (!$exe) { throw "Installer artifact missing" }
+          Start-Process -FilePath $exe.FullName -ArgumentList '/S','/D=C:\SuluCut' -Wait
+          if (!(Test-Path 'C:\SuluCut\.venv\Scripts\pythonw.exe')) { throw "Installation incomplete" }
+          New-Item -ItemType Directory -Force 'C:\SuluCut\data' | Out-Null
+          Set-Content 'C:\SuluCut\data\upgrade-preservation-test.txt' 'Keep this project'
+          Start-Process -FilePath $exe.FullName -ArgumentList '/S','/D=C:\SuluCut' -Wait
+          if ((Get-Content 'C:\SuluCut\data\upgrade-preservation-test.txt') -ne 'Keep this project') { throw "Upgrade lost data" }
+          $env:SULUCUT_FETCH_MODEL = "0"
+          $env:SULUCUT_UPDATE_CHECK = "0"
+          $p = Start-Process -FilePath 'C:\SuluCut\.venv\Scripts\python.exe' -ArgumentList '-m','studio.server' -WorkingDirectory 'C:\SuluCut' -PassThru
+          try {
+            for ($i = 0; $i -lt 60; $i++) {
+              try {
+                $r = Invoke-WebRequest 'http://127.0.0.1:8765/api/instagram/presets' -UseBasicParsing -TimeoutSec 3
+                if (($r.Content | ConvertFrom-Json).presets.Count -eq 30) { exit 0 }
+              } catch {}
+              Start-Sleep 2
+            }
+            throw "Instagram feature did not respond"
+          } finally { Stop-Process $p -Force -ErrorAction SilentlyContinue }
