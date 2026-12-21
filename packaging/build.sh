@@ -43,7 +43,10 @@ repo = os.environ.get("GITHUB_REPOSITORY", "")
 if not re.fullmatch(r"[\w.\-]+/[\w.\-]+", repo):
     from studio.config import github_repo
     repo = github_repo(pathlib.Path("."))
-commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+# A verified source mirror may pin the original remote commit rather than its local snapshot commit.
+commit = os.environ.get("SULUCUT_BUILD_COMMIT") or subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+if not re.fullmatch(r"[0-9a-f]{40}", commit):
+    raise SystemExit("The build commit is not a valid full Git SHA.")
 files = sorted(p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file())
 (stage / "sulucut-build.json").write_text(json.dumps({"repo": repo, "commit": commit, "version": version, "files": files}, indent=1))
 print("   made from", repo or "(no GitHub repository: it won't update itself)", commit[:7])
