@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Instagram AI Captions · SuluCut</title>
+<title>Instagram Reels Captions · SuluCut</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("sc-theme")||"silver"}catch(e){document.documentElement.dataset.theme="silver"}</script>
 <link rel="icon" href="/brand/favicon-silver.svg">
 <style>
@@ -61,26 +61,44 @@ input[type=range]{width:100%;padding:0;accent-color:var(--brand)}.grid{display:g
 #emptyEditor[hidden],#editor[hidden],#previewBlank[hidden],[hidden]{display:none!important}
 @media(max-width:1150px){.layout{grid-template-columns:230px minmax(0,1fr)}.stylePanel{grid-column:2}}
 @media(max-width:760px){header{padding:12px 16px;gap:10px}header strong{display:none}main{padding:17px 12px 36px}.top{align-items:start;flex-direction:column}.layout{grid-template-columns:1fr}.stylePanel{grid-column:auto}#previewFrame{height:55vh;min-height:260px}#wordList{max-height:300px}button,input,select{font-size:16px}.word{grid-template-columns:23px minmax(0,1fr) 72px 72px}.panel{padding:13px}.row{gap:6px}}
+
+#previewFrame{height:min(65vh,640px);padding:8px}
+#canvasStage{position:relative;isolation:isolate;overflow:hidden;flex:none;background:var(--frame);touch-action:none}
+#wallpaper,#darkOverlay,#video,#caption,#overlayTexts,#selectionBox{position:absolute}
+#wallpaper{pointer-events:none;object-fit:cover}#darkOverlay{inset:0;pointer-events:none}
+#video{width:auto;height:auto;background:transparent;transform-origin:center;display:block;pointer-events:none}
+#caption{max-width:none;display:flex;align-items:center;justify-content:center;overflow:hidden;transform-origin:center;white-space:normal}
+#captionText{width:100%;overflow:hidden}.reelText{position:absolute;display:flex;align-items:center;overflow:hidden;transform-origin:center;white-space:pre-line;overflow-wrap:anywhere;pointer-events:none;line-height:1.1}
+#overlayTexts{inset:0;pointer-events:none;display:contents}
+#selectionBox{border:1px solid var(--accent);transform:translate(-50%,-50%);cursor:move;touch-action:none;z-index:99}
+#resizeHandle{position:absolute;bottom:-5px;right:-5px;width:14px;height:14px;background:var(--brand);border:1px solid var(--frame);cursor:nwse-resize;border-radius:2px;touch-action:none}
+#guide{z-index:98}#previewBlank{z-index:100}#centerX,#centerY{position:absolute;pointer-events:none;z-index:98;border-color:var(--accent);border-style:dashed;opacity:.7}#centerX{left:50%;top:0;height:100%;border-width:0 0 0 1px}#centerY{top:50%;left:0;width:100%;border-width:1px 0 0 0}
+#layers{display:grid;gap:5px}.layerRow{display:flex;gap:4px;align-items:center}.layerRow button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.layerRow button.active{border-color:var(--brand)}.layerRow button{padding:7px 9px}.layerRow button[aria-pressed=true]{background:var(--brand-soft)}
+#properties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#properties label{min-width:0}#properties input,#properties select,#properties textarea{width:100%;min-width:0}textarea{font:inherit;color:var(--text);background:var(--muted);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:8px;resize:vertical}.wide{grid-column:1/-1}
+#templatesList,#starterList{width:100%}#dropZone{border:1px dashed var(--line-2);border-radius:var(--r-sm);padding:10px}#dropZone.over{border-color:var(--accent);background:var(--brand-soft)}
+@media(max-width:760px){#previewFrame{height:55vh}.layerRow button{font-size:13px}#selectionBox{border-width:2px}#resizeHandle{width:22px;height:22px;bottom:-8px;right:-8px}}
 </style></head>
 <body>
-<header><a href="/app" aria-label="SuluCut home"><img src="/brand/logo-silver.svg" alt="SuluCut"></a><strong>Instagram AI Captions</strong><a href="/app">Back to studio</a></header>
+<header><a href="/app" aria-label="SuluCut home"><img src="/brand/logo-silver.svg" alt="SuluCut"></a><strong>Instagram Reels Captions</strong><a href="/app">Back to studio</a></header>
 <main>
-<div class="top"><div><h1>Instagram AI Captions</h1><p>Upload a recording, caption every spoken word, and export the full video.</p></div><small id="limits"></small></div>
+<div class="top"><div><h1>Instagram Reels Captions</h1><p>Upload a recording, caption every spoken word, and export the full video.</p></div><small id="limits"></small></div>
 <div class="layout">
 <aside class="stack">
 <section class="panel stack"><h2>New project</h2><form id="upload" class="stack">
-<label>Video<input id="file" type="file" accept="video/*,.mkv,.mov,.webm" required></label>
+<label id="dropZone">Drop video or choose a file<input id="file" type="file" accept="video/*,.mkv,.mov,.webm" required></label>
 <label>Spoken language<select id="language"><option value="auto">Auto detect</option><option value="pa">Punjabi</option><option value="hi">Hindi</option><option value="ur">Urdu</option><option value="en">English</option></select></label>
 <label>Accuracy<select id="mode"><option value="fast">Fast</option><option value="balanced" selected>Balanced</option><option value="maximum">Maximum Accuracy</option></select></label>
-<button class="primary" id="uploadBtn" type="submit">Upload &amp; listen</button><button id="abortUpload" type="button" hidden>Cancel upload</button></form>
+<label class="row"><input id="autoListen" type="checkbox" checked> Generate AI captions after upload</label><button class="primary" id="uploadBtn" type="submit">Upload full video</button><button id="abortUpload" type="button" hidden>Cancel upload</button></form>
 <progress id="uploadProgress" hidden max="100"></progress><small>First use downloads a local speech model. No AI key needed.</small></section>
 <section class="panel stack"><div class="row spread"><h2>Projects</h2><button id="refresh" type="button">Refresh</button></div><div id="projects"><p>No projects yet.</p></div></section>
+<section class="panel stack" id="projectTools" hidden><h2>Project</h2><label>Project name<input id="projectName" maxlength="180"></label><button id="duplicateProject">Duplicate project</button><small id="metaInfo"></small></section>
+<section class="panel stack" id="templateTools" hidden><h2>Reels templates</h2><label>Starter layout<select id="starterList"></select></label><button id="applyStarter">Apply starter</button><label>Saved templates<select id="templatesList"></select></label><div class="row"><button id="applyTemplate">Use</button><button id="duplicateTemplate">Duplicate</button><button id="deleteTemplate">Delete</button><button id="exportTemplate">JSON</button></div><label>Template name<input id="templateName" maxlength="100" placeholder="My podcast layout"></label><div class="row"><button id="saveTemplate">Save new</button><button id="updateTemplate">Update selected</button></div><label>Import template JSON<input type="file" id="importTemplate" accept=".json,application/json"></label><small>Templates contain the layout and styles, not private media or transcript.</small></section>
 </aside>
 <section class="stack">
 <div class="panel stack"><div class="row spread"><h2 id="projectTitle">Video preview</h2><button id="full" disabled>Full screen</button></div>
-<div id="previewFrame"><video id="video" controls playsinline preload="metadata"></video><div id="guide" hidden></div><div class="caption" id="caption" dir="auto"></div><div id="previewBlank">Upload or select a video to begin.</div></div>
-<div class="row"><label class="row"><input type="checkbox" id="guides" checked> Reels safe zone</label><label class="row"><input type="checkbox" id="captionsOn" checked> Preview captions</label><label class="row"><input type="checkbox" id="moveCaption"> Drag captions</label></div>
-<canvas id="wave" width="900" height="80" aria-label="Audio waveform, click to seek"></canvas><input id="timeline" type="range" min="0" max="1" value="0" step=".01" aria-label="Video timeline"><div class="row spread"><small id="time">0:00 / 0:00</small><small>Original audio · Full duration</small></div>
+<div id="previewFrame"><div id="canvasStage"><img id="wallpaper" hidden alt=""><div id="darkOverlay"></div><video id="video" playsinline preload="metadata"></video><div class="caption" id="caption" dir="auto"><div id="captionText"></div></div><div id="overlayTexts"></div><div id="guide" hidden></div><div id="centerX" hidden></div><div id="centerY" hidden></div><div id="selectionBox" hidden><div id="resizeHandle" title="Resize selected layer"></div></div></div><div id="previewBlank">Upload or select a video to begin.</div></div>
+<div class="row"><label class="row"><input type="checkbox" id="guides" checked> Reels safe zone</label><label class="row"><input type="checkbox" id="captionsOn" checked> Preview captions</label><label class="row"><input type="checkbox" id="moveCaption" checked> Transform selected layer</label></div>
+<div class="row"><button id="play" disabled>Play</button><button id="mute" disabled>Mute</button><label class="grow">Timeline zoom<input type="range" id="zoomTimeline" min="1" max="10" value="1"></label></div><canvas id="wave" width="900" height="80" aria-label="Audio waveform, click to seek"></canvas><input id="timeline" type="range" min="0" max="1" value="0" step=".01" aria-label="Video timeline"><div class="row spread"><small id="time">0:00 / 0:00</small><small>Original audio · Full duration</small></div>
 <div id="status" role="status" aria-live="polite">Ready to upload.</div><progress id="progress" hidden max="100"></progress>
 <div class="row"><button id="cancel" disabled>Cancel processing</button><button id="retry" disabled>Regenerate captions</button><button id="delete" disabled>Delete project</button></div>
 </div>
@@ -93,22 +111,23 @@ input[type=range]{width:100%;padding:0;accent-color:var(--brand)}.grid{display:g
 <div class="row muted"><small>Review word · Start (s) · End (s)</small></div><div id="wordList"></div></div></section>
 </section>
 <aside class="stack stylePanel">
-<section class="panel stack"><h2>Caption styles</h2><div id="styles"></div><p>Preview is an approximation. Final animations are rendered into the export.</p><div id="custom" class="grid">
+<section class="panel stack" id="layerTools" hidden><div class="row spread"><h2>Layers</h2><small>Top to bottom</small></div><div class="row"><button id="addHeadline">+ Headline</button><button id="addName">+ Creator name</button></div><div id="layers"></div><div class="row"><button id="upLayer">Up</button><button id="downLayer">Down</button><button id="duplicateLayer">Duplicate text</button><button id="removeLayer">Remove text</button></div><h3 id="propertyTitle">Layer properties</h3><div id="properties"></div><label class="row" id="lockAspectRow"><input id="lockAspect" type="checkbox" checked> Lock aspect ratio when dragging resize</label><label id="wallpaperUploadRow" hidden>Upload wallpaper<input id="wallpaperUpload" type="file" accept="image/jpeg,image/png,image/webp"></label><small>Drag the outlined layer or resize using its corner. The canvas clips elements at its edges.</small></section>
+<section class="panel stack"><h2>Caption styles</h2><div id="styles"></div><p>Preview uses the same layout coordinates; final animation and font shaping can differ slightly.</p><div id="custom" class="grid">
 <label>Font<select data-k="font" id="font"></select></label><label>Animation<select data-k="anim" id="animation"></select></label>
 <label>Size<input type="number" min="25" max="140" data-k="size"></label><label>Weight<select data-k="weight"><option value="400">Regular</option><option value="700">Bold</option><option value="900">Heavy</option></select></label>
 <label>Text color<input type="color" data-k="color"></label><label>Highlight<input type="color" data-k="highlight"></label>
 <label>Background color<input type="color" data-k="bg_color"></label><label>Outline<input type="number" min="0" max="12" data-k="outline"></label>
-<label>Horizontal position<input type="range" min="10" max="85" data-k="x"></label><label>Vertical position<input type="range" min="10" max="88" data-k="y"></label>
+<label>Horizontal position<input type="range" min="0" max="100" data-k="x"></label><label>Vertical position<input type="range" min="0" max="100" data-k="y"></label>
 <label>Words per line<input type="number" min="1" max="9" data-k="per"></label><label>Alignment<select data-k="align"><option>center</option><option>left</option><option>right</option></select></label>
 <label>Animation speed<input type="range" min=".3" max="3" step=".1" data-k="speed"></label><label>Intensity<input type="range" min="0" max="2" step=".1" data-k="intensity"></label>
 <label>Line spacing<input type="range" min=".8" max="2" step=".1" data-k="line_spacing"></label><label>Letter spacing<input type="number" min="-2" max="12" data-k="spacing"></label><label>Opacity<input type="range" min="20" max="100" data-k="opacity"></label>
 <label class="row"><input type="checkbox" data-k="shadow"> Shadow</label><label class="row"><input type="checkbox" data-k="background"> Background</label>
 </div></section>
-<section class="panel stack"><h2>Export full video</h2><label>Aspect ratio<select id="ratio"><option>9:16</option><option>4:5</option><option>1:1</option><option>16:9</option><option value="original">Original</option></select></label>
+<section class="panel stack"><h2>Export full video</h2><label>Aspect ratio<select id="ratio"><option>9:16</option><option>4:5</option><option>1:1</option><option>16:9</option><option value="original">Original</option><option value="custom">Custom</option></select></label><div id="customCanvas" class="grid" hidden><label>Width (px)<input id="canvasWidth" type="number" min="320" max="3840" step="2"></label><label>Height (px)<input id="canvasHeight" type="number" min="320" max="3840" step="2"></label></div>
 <label>Resolution<select id="resolution"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="1440">1440p</option><option value="2160">4K UHD</option></select></label>
 <label>Frame rate<select id="fps"><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="original">Original frame rate</option></select></label>
 <button id="export" class="primary" disabled>Render MP4</button><a id="download" hidden>Download MP4</a>
-<div class="row"><a id="srt" hidden>SRT</a><a id="vtt" hidden>VTT</a><a id="txt" hidden>TXT</a></div><small>H.264 + AAC · No watermark · Keeps the entire recording. Frame is fitted without cropping.</small>
+<div class="row"><a id="srt" hidden>SRT</a><a id="vtt" hidden>VTT</a><a id="txt" hidden>TXT</a></div><small>H.264 + AAC · No watermark · Keeps the entire recording. Wallpaper and enabled layers are included.</small>
 </section></aside></div>
 </main>
-<script src="/assets/instagram.js"></script></body></html>
+<script src="/assets/instagram.js?v=4"></script></body></html>
