@@ -5,6 +5,7 @@
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "x64.nsh"
 
 !ifndef VERSION
   !define VERSION "1.0.0"
@@ -20,6 +21,7 @@ Name "SuluCut"
 Caption "SuluCut ${VERSION} setup"
 OutFile "${OUT}"
 InstallDir "C:\SuluCut"
+InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SuluCut" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "SuluCut ${VERSION}"
@@ -51,6 +53,13 @@ VIAddVersionKey "LegalCopyright" "MIT licence"
 !insertmacro MUI_LANGUAGE "English"
 
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\SuluCut"
+
+Function .onInit
+  ${IfNot} ${RunningX64}
+    MessageBox MB_ICONSTOP "SuluCut requires 64-bit Windows."
+    Abort
+  ${EndIf}
+FunctionEnd
 
 Function .onVerifyInstDir
   StrLen $0 $INSTDIR

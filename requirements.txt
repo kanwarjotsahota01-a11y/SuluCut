@@ -18,3 +18,8 @@ yt-dlp[default,deno]==2026.12.12; python_version >= "3.11"
 curl-cffi==0.17.0
 pillow==11.3.0
 opencv-python-headless==4.12.0.88   # finding a streamer's facecam (YuNet); SuluCut works without it
+
+# Independent Instagram caption engine (local, multilingual, no paid API).
+faster-whisper==1.2.1
+# Verify publisher-signed Windows release metadata.
+cryptography>=43,<51
