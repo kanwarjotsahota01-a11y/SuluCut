@@ -5,6 +5,7 @@ on:
       - 'studio/instagram*.py'
       - 'studio/windows_update.py'
       - 'web/instagram*'
+      - 'tests/test_instagram*'
       - 'packaging/**'
       - '.github/workflows/instagram-check.yml'
   workflow_dispatch:
@@ -27,6 +28,7 @@ jobs:
           python -c "from pathlib import Path; from studio.instagram_engine import verified_model; verified_model('base', Path('/tmp/sc-whisper'), False, lambda: False)"
           SULUCUT_IG_TEST_MODEL_CACHE=/tmp/sc-whisper python tests/test_instagram.py
           SULUCUT_IG_TEST_MODEL_CACHE=/tmp/sc-whisper SULUCUT_IG_BROWSER_TEST=1 python tests/test_instagram_http.py
+          SULUCUT_IG_BROWSER_TEST=1 python tests/test_instagram_v4.py
       - run: bash packaging/build.sh 2026.12.21
       - uses: actions/upload-artifact@v4
         with:
